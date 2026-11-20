@@ -2,14 +2,15 @@
 
 A responsive workspace for personal agendas, weekly productivity insights, and PDF-ready documents. Supabase provides PostgreSQL storage, email OTP authentication, and row-level access controls so members only see their own data.
 
-## Set up Supabase
+## Supabase setup status
 
-1. Create a Supabase project in the Sinioo organization, in a region appropriate for your team.
-2. In the Supabase SQL Editor, run [`supabase-schema.sql`](./supabase-schema.sql) once. It creates the agenda and document tables and enables row-level security policies scoped to each authenticated user.
-3. In **Project Settings → API**, copy the Project URL and the **publishable** key (or legacy `anon` key) into `url` and `anonKey` in [`supabase-config.js`](./supabase-config.js). These client values are public; never put a `service_role` key in the app.
-4. In **Authentication → Providers → Email**, enable email sign-in. In **Authentication → Email Templates**, configure the sign-in email template to show the six-digit `{{ .Token }}` code. Set your local and production app URLs under **Authentication → URL Configuration**.
-5. To keep this internal, turn off open sign-ups and invite approved Sinioo member email addresses under **Authentication → Users**. Members can use their Gmail address if it has been invited. The app does not create accounts from arbitrary email addresses.
-6. For production delivery, configure a trusted custom SMTP provider in Supabase (for example, Resend or Postmark) and verify your sender domain. Supabase's default email service has restrictive sending limits; Gmail is the recipient mailbox, not the app's SMTP server.
+The Supabase project is provisioned in **Hokstar1's Org** on the Free plan, in **West EU (Ireland)** (project ref `riefvdwgatwpzwspdilm`). The agenda/document tables and row-level security policies are installed, the app's public project URL/key are set in [`supabase-config.js`](./supabase-config.js), and local auth URLs use `http://localhost:8000`.
+
+The project has email sign-in enabled and public sign-ups disabled. Approved Gmail addresses must be invited under **Authentication → Users** before they can sign in; the app intentionally does not allow arbitrary account creation.
+
+**Email OTP delivery still needs a custom SMTP provider.** Supabase will not let you edit the sign-in email template until SMTP is configured. Set up a provider such as Resend or Postmark under **Authentication → Emails → SMTP Settings**, verify its sender domain, then edit **Magic link or OTP** to include the six-digit `{{ .Token }}` code. Do not use a Supabase `service_role`/secret key in the app. A Gmail address is the recipient; Gmail is not the SMTP service.
+
+When deploying the app, update **Authentication → URL Configuration** with the deployed site URL and redirect URL.
 
 ## Run locally
 
