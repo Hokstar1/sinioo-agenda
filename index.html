@@ -6,10 +6,38 @@
   <meta name="theme-color" content="#f7f8fa">
   <title>Sinioo Agenda — Your work, in good order</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-config.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
+  <main class="auth-screen" id="auth-screen" hidden>
+    <a class="brand auth-brand" href="#" aria-label="Sinioo Agenda home">
+      <span class="brand-mark"><span></span><span></span><span></span></span>
+      <span class="brand-name">sinioo<span>agenda</span></span>
+    </a>
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-symbol">✳</div>
+      <p class="eyebrow">YOUR SINIOO WORKSPACE</p>
+      <h1 id="auth-title">A little more in order<span class="heading-dot">.</span></h1>
+      <p class="auth-description">Sign in with your email. We’ll send you a one-time verification code.</p>
+      <form id="email-form">
+        <label class="form-field full-field"><span>Email address</span><input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@gmail.com"></label>
+        <button class="button button-primary auth-submit" id="send-code" type="submit">Send verification code <span>→</span></button>
+      </form>
+      <form id="code-form" hidden>
+        <label class="form-field full-field"><span>Verification code</span><input id="auth-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code"></label>
+        <button class="button button-primary auth-submit" id="verify-code" type="submit">Verify and sign in <span>→</span></button>
+        <button class="auth-back" id="change-email" type="button">Use a different email</button>
+      </form>
+      <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
+      <p class="auth-setup" id="auth-setup" hidden>Connect this app to your Supabase project to enable email sign-in. Follow the setup steps in the project README.</p>
+      <button class="auth-back auth-sign-out" id="auth-sign-out" type="button" hidden>Sign out</button>
+      <p class="auth-footnote">Your agendas and documents are private to your account.</p>
+    </section>
+    <span class="auth-footer">Made for the Sinioo team</span>
+  </main>
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#" aria-label="Sinioo Agenda home">
         <span class="brand-mark"><span></span><span></span><span></span></span>
@@ -30,8 +58,8 @@
         </div>
         <div class="profile">
           <div class="avatar">S</div>
-          <div class="profile-copy"><strong>Sinioo member</strong><span>Personal workspace</span></div>
-          <span class="profile-more">···</span>
+          <div class="profile-copy"><strong id="profile-name">Sinioo member</strong><span id="profile-email">Personal workspace</span></div>
+          <button class="profile-more" id="sign-out" type="button" aria-label="Sign out" title="Sign out">↪</button>
         </div>
       </div>
     </aside>

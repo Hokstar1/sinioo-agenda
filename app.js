@@ -1,5 +1,4 @@
 (() => {
-  const STORAGE_KEY = "sinioo-agenda-v1";
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const dateKey = (date) => {
@@ -32,26 +31,15 @@
   const formatDate = (key, options = { month: "short", day: "numeric" }) =>
     dateFromKey(key).toLocaleDateString(undefined, options);
   const currentTime = () => new Date().toISOString();
-  const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-  const seedData = () => {
-    const now = currentTime();
-    return {
-      agendas: [
-        { id: uid(), title: "Morning team check-in", description: "Align on priorities and share a few updates.", date: dateKey(today), time: "09:30", deadline: "", priority: "normal", status: "pending", createdAt: now, completedAt: null },
-        { id: uid(), title: "Review Q4 campaign concepts", description: "Gather feedback on the latest creative direction.", date: dateKey(today), time: "11:00", deadline: shiftDate(today, 1), priority: "high", status: "pending", createdAt: now, completedAt: null },
-        { id: uid(), title: "Send project notes to the team", description: "Share key decisions and next steps from the planning session.", date: shiftDate(today, 1), time: "14:00", deadline: shiftDate(today, 2), priority: "high", status: "pending", createdAt: now, completedAt: null },
-        { id: uid(), title: "Share the revised project outline", description: "Collect final notes and send the outline to the team.", date: shiftDate(today, -1), time: "16:00", deadline: shiftDate(today, -1), priority: "high", status: "pending", createdAt: now, completedAt: null },
-        { id: uid(), title: "Organise reference materials", description: "A quick tidy-up of the project folder.", date: shiftDate(today, -1), time: "15:30", deadline: "", priority: "low", status: "completed", createdAt: now, completedAt: currentTime() },
-        { id: uid(), title: "Prepare next week's focus list", description: "", date: shiftDate(today, 3), time: "", deadline: shiftDate(today, 5), priority: "normal", status: "pending", createdAt: now, completedAt: null }
-      ],
-      documents: [
-        { id: uid(), title: "Weekly team notes", content: "<h2>Project updates</h2><p>Share a quick summary of progress, decisions and what comes next.</p><ul><li>Review current priorities</li><li>Capture open questions</li><li>Agree on next steps</li></ul>", updatedAt: now },
-        { id: uid(), title: "Ideas & inspiration", content: "<p>A place to collect ideas as they come. Keep it simple, stay curious, and build on the things that spark a little energy.</p>", updatedAt: now }
-      ]
-    };
+  const uid = () => {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    if (!globalThis.crypto?.getRandomValues) throw new Error("Secure random IDs require a modern browser.");
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   };
-
   const notify = (message) => {
     const toast = document.querySelector("#toast");
     toast.textContent = message;
@@ -59,29 +47,81 @@
     clearTimeout(notify.timeout);
     notify.timeout = setTimeout(() => toast.classList.remove("show"), 2800);
   };
-  let state;
-  let storageAvailable = true;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    state = stored ? JSON.parse(stored) : seedData();
-    if (!state || !Array.isArray(state.agendas) || !Array.isArray(state.documents)) throw new Error("Stored agenda data is not valid.");
-    if (!stored) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (error) {
-    state = seedData();
-    storageAvailable = false;
-    setTimeout(() => notify("Saved data could not be loaded. Changes may not persist in this browser."), 0);
-  }
-
-  const persist = () => {
+  let state = { agendas: [], documents: [] };
+  let currentUser = null;
+  const supabaseConfig = window.SINIOO_SUPABASE_CONFIG || {};
+  const supabaseConfigured = Boolean(supabaseConfig.url && supabaseConfig.anonKey && window.supabase?.createClient);
+  let supabaseClient = null;
+  if (supabaseConfigured) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      storageAvailable = true;
-      return true;
+      supabaseClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey);
     } catch (error) {
-      storageAvailable = false;
-      notify("Could not save your changes in this browser. Check available storage.");
-      return false;
+      console.error("Supabase configuration is invalid.", error);
     }
+  }
+  const backendReady = Boolean(supabaseClient);
+
+  const agendaFromRow = (row) => ({
+    id: row.id,
+    title: row.title,
+    description: row.description || "",
+    date: row.scheduled_date,
+    time: row.scheduled_time ? row.scheduled_time.slice(0, 5) : "",
+    deadline: row.deadline || "",
+    priority: row.priority,
+    status: row.status,
+    createdAt: row.created_at,
+    completedAt: row.completed_at
+  });
+  const documentFromRow = (row) => ({
+    id: row.id,
+    title: row.title,
+    content: row.content_html || "",
+    updatedAt: row.updated_at
+  });
+  const loadUserData = async (user) => {
+    const [agendaResult, documentResult] = await Promise.all([
+      supabaseClient.from("agendas").select("*").eq("user_id", user.id).order("scheduled_date").order("scheduled_time"),
+      supabaseClient.from("documents").select("*").eq("user_id", user.id).order("updated_at", { ascending: false })
+    ]);
+    if (agendaResult.error) throw agendaResult.error;
+    if (documentResult.error) throw documentResult.error;
+    state = {
+      agendas: agendaResult.data.map(agendaFromRow),
+      documents: documentResult.data.map(documentFromRow)
+    };
+  };
+  const saveAgendaRecord = async (item) => {
+    const { data, error } = await supabaseClient.from("agendas").upsert({
+      id: item.id,
+      user_id: currentUser.id,
+      title: item.title,
+      description: item.description,
+      scheduled_date: item.date,
+      scheduled_time: item.time || null,
+      deadline: item.deadline || null,
+      priority: item.priority,
+      status: item.status,
+      created_at: item.createdAt,
+      completed_at: item.completedAt
+    }).select("*").single();
+    if (error) throw error;
+    return agendaFromRow(data);
+  };
+  const saveDocumentRecord = async (item) => {
+    const { data, error } = await supabaseClient.from("documents").upsert({
+      id: item.id,
+      user_id: currentUser.id,
+      title: item.title,
+      content_html: item.content,
+      updated_at: item.updatedAt
+    }).select("*").single();
+    if (error) throw error;
+    return documentFromRow(data);
+  };
+  const deleteRecord = async (table, id) => {
+    const { error } = await supabaseClient.from(table).delete().eq("id", id).eq("user_id", currentUser.id);
+    if (error) throw error;
   };
   const isOverdue = (item) => item.status !== "completed" && Boolean(item.deadline) && item.deadline < dateKey(today);
   const dayName = (date, options = { weekday: "short" }) => date.toLocaleDateString(undefined, options);
@@ -333,13 +373,20 @@
   const toggleAgenda = (id) => {
     const item = state.agendas.find((agenda) => agenda.id === id);
     if (!item) return;
-    item.status = item.status === "completed" ? "pending" : "completed";
-    item.completedAt = item.status === "completed" ? currentTime() : null;
-    persist();
-    renderAll();
-    notify(item.status === "completed" ? "Nice work — agenda completed." : "Agenda moved back to in progress.");
+    const next = {
+      ...item,
+      status: item.status === "completed" ? "pending" : "completed",
+      completedAt: item.status === "completed" ? null : currentTime()
+    };
+    saveAgendaRecord(next).then((saved) => {
+      Object.assign(item, saved);
+      renderAll();
+      notify(saved.status === "completed" ? "Nice work — agenda completed." : "Agenda moved back to in progress.");
+    }).catch((error) => {
+      notify(`Could not update agenda: ${error.message}`);
+    });
   };
-  agendaForm.addEventListener("submit", (event) => {
+  agendaForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const formData = new FormData(agendaForm);
     const title = String(formData.get("title") || "").trim();
@@ -367,12 +414,20 @@
       createdAt: existing?.createdAt || currentTime(),
       completedAt: status === "completed" ? (existing?.status === "completed" ? existing.completedAt : currentTime()) : null
     };
-    if (existing) Object.assign(existing, item);
-    else state.agendas.push(item);
-    persist();
-    closeModal(agendaModal);
-    renderAll();
-    notify(existing ? "Agenda updated." : "Agenda added to your board.");
+    const submit = document.querySelector("#agenda-submit");
+    submit.disabled = true;
+    try {
+      const saved = await saveAgendaRecord(item);
+      if (existing) Object.assign(existing, saved);
+      else state.agendas.push(saved);
+      closeModal(agendaModal);
+      renderAll();
+      notify(existing ? "Agenda updated." : "Agenda added to your board.");
+    } catch (error) {
+      document.querySelector("#agenda-error").textContent = `Could not save agenda: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+    }
   });
 
   const documentModal = document.querySelector("#document-modal");
@@ -391,7 +446,7 @@
     document.querySelector("#document-submit").textContent = "Save document";
     document.querySelector("#document-error").textContent = "";
     document.querySelector("#preview-toggle").classList.remove("active");
-    document.querySelector("#saved-status").textContent = storageAvailable ? "Saved in this browser" : "Browser storage unavailable";
+    document.querySelector("#saved-status").textContent = "Saved to your account";
   };
   const editDocument = (id) => {
     const doc = state.documents.find((documentItem) => documentItem.id === id);
@@ -404,7 +459,7 @@
     document.querySelector("#document-submit").textContent = "Save changes";
     openModal("document-modal");
   };
-  documentForm.addEventListener("submit", (event) => {
+  documentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const title = String(docFields.title.value || "").trim();
     const content = sanitizeContent(editor.innerHTML);
@@ -414,12 +469,20 @@
     }
     const existing = state.documents.find((item) => item.id === docFields.id.value);
     const documentItem = { id: existing?.id || uid(), title, content, updatedAt: currentTime() };
-    if (existing) Object.assign(existing, documentItem);
-    else state.documents.push(documentItem);
-    persist();
-    closeModal(documentModal);
-    renderDocuments();
-    notify(existing ? "Document updated." : "Document saved.");
+    const submit = document.querySelector("#document-submit");
+    submit.disabled = true;
+    try {
+      const saved = await saveDocumentRecord(documentItem);
+      if (existing) Object.assign(existing, saved);
+      else state.documents.push(saved);
+      closeModal(documentModal);
+      renderDocuments();
+      notify(existing ? "Document updated." : "Document saved.");
+    } catch (error) {
+      document.querySelector("#document-error").textContent = `Could not save document: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+    }
   });
   document.querySelectorAll(".editor-toolbar [data-format]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -478,10 +541,11 @@
     if (deleteAgendaButton) {
       const item = state.agendas.find((agenda) => agenda.id === deleteAgendaButton.dataset.deleteAgenda);
       if (item && window.confirm(`Delete "${item.title}"? This cannot be undone.`)) {
-        state.agendas = state.agendas.filter((agenda) => agenda.id !== item.id);
-        persist();
-        renderAll();
-        notify("Agenda deleted.");
+        deleteRecord("agendas", item.id).then(() => {
+          state.agendas = state.agendas.filter((agenda) => agenda.id !== item.id);
+          renderAll();
+          notify("Agenda deleted.");
+        }).catch((error) => notify(`Could not delete agenda: ${error.message}`));
       }
       return;
     }
@@ -490,10 +554,11 @@
       event.stopPropagation();
       const doc = state.documents.find((documentItem) => documentItem.id === deleteDocumentButton.dataset.deleteDocument);
       if (doc && window.confirm(`Delete "${doc.title}"? This cannot be undone.`)) {
-        state.documents = state.documents.filter((documentItem) => documentItem.id !== doc.id);
-        persist();
-        renderDocuments();
-        notify("Document deleted.");
+        deleteRecord("documents", doc.id).then(() => {
+          state.documents = state.documents.filter((documentItem) => documentItem.id !== doc.id);
+          renderDocuments();
+          notify("Document deleted.");
+        }).catch((error) => notify(`Could not delete document: ${error.message}`));
       }
       return;
     }
@@ -527,6 +592,136 @@
     if (event.target === modal) closeModal(modal);
   }));
 
-  renderAll();
-  showView("dashboard");
+  const authScreen = document.querySelector("#auth-screen");
+  const appShell = document.querySelector("#app-shell");
+  const emailForm = document.querySelector("#email-form");
+  const codeForm = document.querySelector("#code-form");
+  const emailInput = document.querySelector("#auth-email");
+  const codeInput = document.querySelector("#auth-code");
+  const authMessage = document.querySelector("#auth-message");
+  const authSetup = document.querySelector("#auth-setup");
+  const authSignOut = document.querySelector("#auth-sign-out");
+  let activeUserId = null;
+  const setAuthMessage = (message, isError = false) => {
+    authMessage.textContent = message;
+    authMessage.classList.toggle("error", isError);
+  };
+  const activateSession = async (session) => {
+    const user = session?.user;
+    if (!user) {
+      activeUserId = null;
+      currentUser = null;
+      appShell.hidden = true;
+      authScreen.hidden = false;
+      emailForm.hidden = false;
+      codeForm.hidden = true;
+      authSignOut.hidden = true;
+      setAuthMessage("");
+      return;
+    }
+    if (activeUserId === user.id) return;
+    activeUserId = user.id;
+    currentUser = user;
+    appShell.hidden = true;
+    authScreen.hidden = false;
+    authSignOut.hidden = true;
+    setAuthMessage("Loading your private workspace…");
+    try {
+      await loadUserData(user);
+      document.querySelector("#profile-email").textContent = user.email || "Sinioo member";
+      document.querySelector("#profile-name").textContent = user.email?.split("@")[0] || "Sinioo member";
+      authScreen.hidden = true;
+      appShell.hidden = false;
+      renderAll();
+      showView("dashboard");
+    } catch (error) {
+      activeUserId = null;
+      setAuthMessage(`Could not load your workspace: ${error.message}. Check that the database setup has been applied.`, true);
+      authSignOut.hidden = false;
+    }
+  };
+
+  if (!backendReady) {
+    authScreen.hidden = false;
+    appShell.hidden = true;
+    authSetup.hidden = false;
+    emailForm.querySelector("button").disabled = true;
+    setAuthMessage(supabaseConfigured ? "The Supabase client could not be initialized. Check supabase-config.js." : "");
+  } else {
+    authScreen.hidden = false;
+    emailForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = emailInput.value.trim().toLowerCase();
+      const button = document.querySelector("#send-code");
+      button.disabled = true;
+      setAuthMessage("Sending your verification code…");
+      try {
+        const { error } = await supabaseClient.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false }
+        });
+        if (error) throw error;
+        emailInput.value = email;
+        emailForm.hidden = true;
+        codeForm.hidden = false;
+        codeInput.focus();
+        setAuthMessage(`A verification code has been sent to ${email}.`);
+      } catch (error) {
+        setAuthMessage(`Could not send a verification code: ${error.message}`, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    codeForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const token = codeInput.value.trim();
+      if (!/^\d{6}$/.test(token)) {
+        setAuthMessage("Enter the six-digit code from your email.", true);
+        return;
+      }
+      const button = document.querySelector("#verify-code");
+      button.disabled = true;
+      setAuthMessage("Verifying your code…");
+      try {
+        const { data, error } = await supabaseClient.auth.verifyOtp({
+          email: emailInput.value.trim().toLowerCase(),
+          token,
+          type: "email"
+        });
+        if (error) throw error;
+        await activateSession(data.session);
+      } catch (error) {
+        setAuthMessage(`Could not verify the code: ${error.message}`, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    document.querySelector("#change-email").addEventListener("click", () => {
+      codeForm.hidden = true;
+      emailForm.hidden = false;
+      codeInput.value = "";
+      setAuthMessage("");
+      emailInput.focus();
+    });
+    document.querySelector("#sign-out").addEventListener("click", async () => {
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) {
+        notify(`Could not sign out: ${error.message}`);
+        return;
+      }
+      await activateSession(null);
+    });
+    authSignOut.addEventListener("click", async () => {
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) setAuthMessage(`Could not sign out: ${error.message}`, true);
+      else await activateSession(null);
+    });
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      window.setTimeout(() => activateSession(session), 0);
+    });
+    supabaseClient.auth.getSession().then(({ data, error }) => {
+      if (error) throw error;
+      return activateSession(data.session);
+    }).catch((error) => setAuthMessage(`Could not check your sign-in: ${error.message}`, true));
+  }
 })();
