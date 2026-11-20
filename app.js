@@ -1,0 +1,532 @@
+(() => {
+  const STORAGE_KEY = "sinioo-agenda-v1";
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dateKey = (date) => {
+    const d = new Date(date);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const shiftDate = (date, amount) => {
+    const d = new Date(date);
+    d.setDate(d.getDate() + amount);
+    return dateKey(d);
+  };
+  const weekStart = (date) => {
+    const d = new Date(date);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+  const weekEnd = (date) => {
+    const d = weekStart(date);
+    d.setDate(d.getDate() + 6);
+    return d;
+  };
+  const dateFromKey = (key) => {
+    const [year, month, day] = key.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  };
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+  const formatDate = (key, options = { month: "short", day: "numeric" }) =>
+    dateFromKey(key).toLocaleDateString(undefined, options);
+  const currentTime = () => new Date().toISOString();
+  const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  const seedData = () => {
+    const now = currentTime();
+    return {
+      agendas: [
+        { id: uid(), title: "Morning team check-in", description: "Align on priorities and share a few updates.", date: dateKey(today), time: "09:30", deadline: "", priority: "normal", status: "pending", createdAt: now, completedAt: null },
+        { id: uid(), title: "Review Q4 campaign concepts", description: "Gather feedback on the latest creative direction.", date: dateKey(today), time: "11:00", deadline: shiftDate(today, 1), priority: "high", status: "pending", createdAt: now, completedAt: null },
+        { id: uid(), title: "Send project notes to the team", description: "Share key decisions and next steps from the planning session.", date: shiftDate(today, 1), time: "14:00", deadline: shiftDate(today, 2), priority: "high", status: "pending", createdAt: now, completedAt: null },
+        { id: uid(), title: "Share the revised project outline", description: "Collect final notes and send the outline to the team.", date: shiftDate(today, -1), time: "16:00", deadline: shiftDate(today, -1), priority: "high", status: "pending", createdAt: now, completedAt: null },
+        { id: uid(), title: "Organise reference materials", description: "A quick tidy-up of the project folder.", date: shiftDate(today, -1), time: "15:30", deadline: "", priority: "low", status: "completed", createdAt: now, completedAt: currentTime() },
+        { id: uid(), title: "Prepare next week's focus list", description: "", date: shiftDate(today, 3), time: "", deadline: shiftDate(today, 5), priority: "normal", status: "pending", createdAt: now, completedAt: null }
+      ],
+      documents: [
+        { id: uid(), title: "Weekly team notes", content: "<h2>Project updates</h2><p>Share a quick summary of progress, decisions and what comes next.</p><ul><li>Review current priorities</li><li>Capture open questions</li><li>Agree on next steps</li></ul>", updatedAt: now },
+        { id: uid(), title: "Ideas & inspiration", content: "<p>A place to collect ideas as they come. Keep it simple, stay curious, and build on the things that spark a little energy.</p>", updatedAt: now }
+      ]
+    };
+  };
+
+  const notify = (message) => {
+    const toast = document.querySelector("#toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(notify.timeout);
+    notify.timeout = setTimeout(() => toast.classList.remove("show"), 2800);
+  };
+  let state;
+  let storageAvailable = true;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    state = stored ? JSON.parse(stored) : seedData();
+    if (!state || !Array.isArray(state.agendas) || !Array.isArray(state.documents)) throw new Error("Stored agenda data is not valid.");
+    if (!stored) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (error) {
+    state = seedData();
+    storageAvailable = false;
+    setTimeout(() => notify("Saved data could not be loaded. Changes may not persist in this browser."), 0);
+  }
+
+  const persist = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      storageAvailable = true;
+      return true;
+    } catch (error) {
+      storageAvailable = false;
+      notify("Could not save your changes in this browser. Check available storage.");
+      return false;
+    }
+  };
+  const isOverdue = (item) => item.status !== "completed" && Boolean(item.deadline) && item.deadline < dateKey(today);
+  const dayName = (date, options = { weekday: "short" }) => date.toLocaleDateString(undefined, options);
+  const weekDates = () => Array.from({ length: 7 }, (_, index) => {
+    const date = weekStart(today);
+    date.setDate(date.getDate() + index);
+    return date;
+  });
+  const dateInWeek = (key) => {
+    if (!key) return false;
+    const date = dateFromKey(key);
+    return date >= weekStart(today) && date <= weekEnd(today);
+  };
+  const sortByDate = (a, b) => a.date.localeCompare(b.date) || (a.time || "99:99").localeCompare(b.time || "99:99");
+  const displayTime = (time) => {
+    if (!time) return "Any time";
+    const [hour, minute] = time.split(":").map(Number);
+    return new Date(2000, 0, 1, hour, minute).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  };
+  const daysUntil = (date) => Math.round((dateFromKey(date) - today) / 86400000);
+  const relativeDay = (date) => {
+    const days = daysUntil(date);
+    if (days === 0) return "Today";
+    if (days === 1) return "Tomorrow";
+    if (days === -1) return "Yesterday";
+    return formatDate(date, { weekday: "short", month: "short", day: "numeric" });
+  };
+
+  const navButtons = [...document.querySelectorAll(".nav-link")];
+  const views = [...document.querySelectorAll(".view")];
+  const renderAll = () => {
+    renderDashboard();
+    renderAgenda();
+    renderAnalytics();
+    renderDocuments();
+  };
+  const showView = (name) => {
+    const viewName = document.querySelector(`#view-${name}`) ? name : "dashboard";
+    views.forEach((view) => view.classList.toggle("active", view.id === `view-${viewName}`));
+    navButtons.forEach((button) => button.classList.toggle("active", button.dataset.view === viewName));
+    const label = { dashboard: "Overview", agenda: "Agenda board", analytics: "Analytics", documents: "Documents" }[viewName];
+    document.querySelector("#current-section").textContent = label;
+    document.querySelector("#sidebar").classList.remove("open");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openModal = (id) => {
+    const modal = document.querySelector(`#${id}`);
+    modal.hidden = false;
+    const firstInput = modal.querySelector("input:not([type=hidden]), [contenteditable=true]");
+    setTimeout(() => firstInput?.focus(), 30);
+  };
+  const closeModal = (modal) => {
+    modal.hidden = true;
+    document.querySelector("#preview-toggle")?.classList.remove("active");
+    document.querySelector("#document-editor").hidden = false;
+    document.querySelector("#document-preview").hidden = true;
+  };
+
+  const renderDashboard = () => {
+    const hour = new Date().getHours();
+    document.querySelector("#greeting").textContent = hour < 12 ? "YOUR DAY, AT A GLANCE" : hour < 18 ? "A MOMENT FOR YOURSELF" : "WINDING DOWN FOR TODAY";
+    document.querySelector(".dashboard-heading h1").innerHTML = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}<span class="heading-dot">.</span>`;
+    document.querySelector("#today-label").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    const todayItems = state.agendas.filter((item) => item.date === dateKey(today)).sort(sortByDate);
+    document.querySelector("#today-summary").textContent = todayItems.length ? `${todayItems.length} ${todayItems.length === 1 ? "activity" : "activities"} on your schedule` : "Your schedule for today";
+    document.querySelector("#today-list").innerHTML = todayItems.map((item) => `
+      <div class="today-item ${item.status === "completed" ? "completed" : ""} ${isOverdue(item) ? "overdue" : ""}">
+        <span class="item-time">${escapeHtml(displayTime(item.time))}</span><span class="item-line"></span>
+        <div class="item-details"><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.description || (item.deadline ? `Deadline ${formatDate(item.deadline)}` : "No additional details"))}</p></div>
+        <span class="item-status ${item.status === "completed" ? "status-completed" : isOverdue(item) ? "status-overdue" : ""}">${item.status === "completed" ? "Done" : isOverdue(item) ? "Overdue" : ""}</span>
+      </div>`).join("");
+    document.querySelector("#today-empty").hidden = todayItems.length > 0;
+    const openCount = state.agendas.filter((item) => item.status !== "completed").length;
+    document.querySelector("#nav-open-count").textContent = openCount;
+    const upcoming = state.agendas.filter((item) => item.status !== "completed")
+      .map((item) => ({ ...item, dueDate: item.deadline || item.date }))
+      .filter((item) => item.dueDate >= dateKey(today) && daysUntil(item.dueDate) <= 14)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .slice(0, 4);
+    document.querySelector("#upcoming-list").innerHTML = upcoming.map((item) => `
+      <div class="upcoming-item"><div class="date-badge"><span>${escapeHtml(dateFromKey(item.dueDate).toLocaleDateString(undefined, { month: "short" }))}</span><strong>${dateFromKey(item.dueDate).getDate()}</strong></div>
+      <div class="upcoming-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(relativeDay(item.dueDate))}${item.deadline ? " · Deadline" : ""}</span></div><i class="priority-dot ${item.priority === "normal" ? "" : item.priority}"></i></div>`).join("");
+    document.querySelector("#upcoming-empty").hidden = upcoming.length > 0;
+    const weekly = state.agendas.filter((item) => dateInWeek(item.date));
+    const completed = weekly.filter((item) => item.status === "completed").length;
+    const rate = weekly.length ? Math.round(completed / weekly.length * 100) : 0;
+    document.querySelector("#focus-percent").textContent = `${rate}%`;
+    document.querySelector("#focus-count").textContent = `${completed} of ${weekly.length}`;
+    document.querySelector("#progress-ring").style.background = `conic-gradient(var(--purple) ${rate}%, #efedf5 0)`;
+    document.querySelector("#week-range").textContent = `${formatDate(dateKey(weekStart(today)), { month: "short", day: "numeric" })} – ${formatDate(dateKey(weekEnd(today)), { month: "short", day: "numeric" })}`;
+    const days = weekDates();
+    document.querySelector("#week-chart").innerHTML = days.map((date) => {
+      const key = dateKey(date);
+      const activities = state.agendas.filter((item) => item.date === key);
+      const planned = activities.length;
+      const finished = activities.filter((item) => item.status === "completed").length;
+      const max = Math.max(3, ...days.map((day) => state.agendas.filter((item) => item.date === dateKey(day)).length));
+      const base = (value) => value ? Math.max(9, value / max * 76) : 3;
+      return `<div class="day-column ${key === dateKey(today) ? "today" : ""}"><div class="bar-pair"><span class="bar planned" style="height:${base(planned)}px"></span><span class="bar finished" style="height:${base(finished)}px"></span></div><span class="day-name">${dayName(date)}</span></div>`;
+    }).join("");
+    document.querySelector("#week-total").textContent = `${completed} of ${weekly.length} complete`;
+  };
+
+  let agendaPeriod = "all";
+  const renderAgenda = () => {
+    const query = document.querySelector("#agenda-search").value.trim().toLowerCase();
+    const filter = document.querySelector("#agenda-filter").value;
+    const matchesPeriod = (item) => {
+      if (agendaPeriod === "day") return item.date === dateKey(today);
+      if (agendaPeriod === "week") return dateInWeek(item.date);
+      if (agendaPeriod === "month") {
+        const date = dateFromKey(item.date);
+        return date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear();
+      }
+      return true;
+    };
+    const items = state.agendas.filter((item) => {
+      const matchesSearch = `${item.title} ${item.description}`.toLowerCase().includes(query);
+      const matchesStatus = filter === "all" || (filter === "overdue" ? isOverdue(item) : item.status === filter);
+      return matchesSearch && matchesStatus && matchesPeriod(item);
+    }).sort(sortByDate);
+    const labels = { all: "All agendas", day: "Today's agendas", week: "This week's agendas", month: "This month's agendas" };
+    document.querySelector("#agenda-date-label").textContent = `${labels[agendaPeriod]} · ${items.length}`;
+    document.querySelector("#agenda-list").innerHTML = items.map((item) => `
+      <article class="agenda-row ${item.status === "completed" ? "is-completed" : ""} ${isOverdue(item) ? "overdue-row" : ""}">
+        <button class="agenda-check" data-complete="${escapeHtml(item.id)}" aria-label="${item.status === "completed" ? "Mark as in progress" : "Mark as completed"}" title="${item.status === "completed" ? "Mark in progress" : "Mark complete"}"><span>${item.status === "completed" ? "✓" : ""}</span></button>
+        <div class="agenda-copy"><div class="agenda-title-line"><strong>${escapeHtml(item.title)}</strong><span class="priority-label priority-${escapeHtml(item.priority)}">${escapeHtml(item.priority)}</span></div>
+          ${item.description ? `<p class="agenda-description">${escapeHtml(item.description)}</p>` : ""}
+          <div class="agenda-meta"><span>▦ ${escapeHtml(relativeDay(item.date))}${item.date !== dateKey(today) ? ` · ${escapeHtml(formatDate(item.date))}` : ""}</span><span>◷ ${escapeHtml(displayTime(item.time))}</span>${item.deadline ? `<span class="deadline-label">⚑ ${isOverdue(item) ? "Overdue · " : ""}Due ${escapeHtml(formatDate(item.deadline))}</span>` : ""}</div></div>
+        <div class="agenda-row-actions"><button class="row-action" data-edit-agenda="${escapeHtml(item.id)}" title="Edit agenda" aria-label="Edit ${escapeHtml(item.title)}">✎</button><button class="row-action delete" data-delete-agenda="${escapeHtml(item.id)}" title="Delete agenda" aria-label="Delete ${escapeHtml(item.title)}">×</button></div>
+      </article>`).join("");
+    document.querySelector("#agenda-empty").hidden = items.length > 0;
+    document.querySelector("#agenda-empty").querySelector("strong").textContent = state.agendas.length ? "No agendas match this view." : "Your next great day starts here.";
+    document.querySelector("#agenda-empty").querySelector("p").textContent = state.agendas.length ? "Try changing the filters or searching for something else." : "Add an agenda to plan your schedule and keep important dates in view.";
+  };
+
+  const renderAnalytics = () => {
+    const start = weekStart(today);
+    const end = weekEnd(today);
+    const weekly = state.agendas.filter((item) => dateInWeek(item.date));
+    const created = state.agendas.filter((item) => item.createdAt && new Date(item.createdAt) >= start && new Date(item.createdAt) < new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1));
+    const completed = weekly.filter((item) => item.status === "completed");
+    const pending = state.agendas.filter((item) => item.status !== "completed");
+    const overdue = pending.filter(isOverdue);
+    const rate = weekly.length ? Math.round(completed.length / weekly.length * 100) : 0;
+    document.querySelector("#analytics-week-range").textContent = `${formatDate(dateKey(start), { month: "short", day: "numeric" })} – ${formatDate(dateKey(end), { month: "short", day: "numeric" })}`;
+    document.querySelector("#stat-created").textContent = created.length;
+    document.querySelector("#stat-created-foot").textContent = state.agendas.length ? `${state.agendas.length} agendas in your workspace` : "A good week starts with a plan.";
+    document.querySelector("#stat-completed").textContent = completed.length;
+    document.querySelector("#stat-pending").textContent = pending.length;
+    document.querySelector("#stat-overdue").textContent = overdue.length;
+    document.querySelector("#stat-overdue-foot").textContent = overdue.length ? "A quick check-in could help." : "You have it under control.";
+    document.querySelector("#completion-rate").textContent = `${rate}%`;
+    document.querySelector("#completion-ring").style.background = `conic-gradient(var(--purple) ${rate}%, #efedf5 0)`;
+    document.querySelector("#completion-numbers").textContent = `${completed.length} of ${weekly.length} agendas`;
+    const allCompleted = state.agendas.filter((item) => item.status === "completed").length;
+    const agendaRate = state.agendas.length ? Math.round(allCompleted / state.agendas.length * 100) : 0;
+    const withDeadlines = state.agendas.filter((item) => item.deadline);
+    const metDeadlines = withDeadlines.filter((item) => item.status === "completed" && (!item.completedAt || dateKey(new Date(item.completedAt)) <= item.deadline)).length;
+    const deadlineRate = withDeadlines.length ? Math.round(metDeadlines / withDeadlines.length * 100) : 0;
+    document.querySelector("#agenda-progress-label").textContent = `${agendaRate}%`;
+    document.querySelector("#agenda-progress-bar").style.width = `${agendaRate}%`;
+    document.querySelector("#deadline-progress-label").textContent = `${deadlineRate}%`;
+    document.querySelector("#deadline-progress-bar").style.width = `${deadlineRate}%`;
+    const days = weekDates();
+    const max = Math.max(3, ...days.map((day) => state.agendas.filter((item) => item.date === dateKey(day)).length));
+    document.querySelector("#analytics-chart").innerHTML = days.map((date) => {
+      const activities = state.agendas.filter((item) => item.date === dateKey(date));
+      const planned = activities.length;
+      const done = activities.filter((item) => item.status === "completed").length;
+      const height = (value) => value ? Math.max(9, value / max * 123) : 3;
+      return `<div class="day-column ${dateKey(date) === dateKey(today) ? "today" : ""}"><div class="bar-pair"><span class="bar planned" style="height:${height(planned)}px" title="${planned} planned"></span><span class="bar finished" style="height:${height(done)}px" title="${done} completed"></span></div><span class="day-name">${dayName(date)}</span></div>`;
+    }).join("");
+  };
+
+  const renderDocuments = () => {
+    const query = document.querySelector("#document-search").value.trim().toLowerCase();
+    const documents = state.documents.filter((doc) => `${doc.title} ${plainText(doc.content)}`.toLowerCase().includes(query))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    document.querySelector("#document-count").innerHTML = `Your documents <span>${state.documents.length}</span>`;
+    document.querySelector("#document-grid").innerHTML = documents.map((doc) => {
+      const plain = plainText(doc.content).replace(/\s+/g, " ").trim();
+      const updated = doc.updatedAt ? new Date(doc.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+      return `<article class="document-card" data-open-document="${escapeHtml(doc.id)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(doc.title)}">
+        <div class="document-card-top"><span class="document-card-icon">▤</span><div class="document-card-actions"><button class="row-action delete" data-delete-document="${escapeHtml(doc.id)}" title="Delete document" aria-label="Delete ${escapeHtml(doc.title)}">×</button></div></div>
+        <h3>${escapeHtml(doc.title)}</h3><p class="document-excerpt">${escapeHtml(plain || "A blank page, ready for your next idea.")}</p>
+        <div class="document-card-foot"><span>Edited ${escapeHtml(updated)}</span><span>Open →</span></div></article>`;
+    }).join("");
+    document.querySelector("#documents-empty").hidden = documents.length > 0;
+    document.querySelector("#documents-empty").querySelector("strong").textContent = state.documents.length ? "No documents found." : "A blank page is full of possibility.";
+    document.querySelector("#documents-empty").querySelector("p").textContent = state.documents.length ? "Try a different search term." : "Create a document for your next idea, meeting notes or project brief.";
+  };
+
+  function plainText(html) {
+    const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+    return doc.body.textContent || "";
+  }
+
+  const sanitizeContent = (html) => {
+    const parsed = new DOMParser().parseFromString(String(html || ""), "text/html");
+    const allowed = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "H2", "H3", "UL", "OL", "LI", "BLOCKQUOTE"]);
+    const clean = (node) => {
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          clean(child);
+          if (!allowed.has(child.tagName)) {
+            child.replaceWith(...child.childNodes);
+          } else {
+            [...child.attributes].forEach((attribute) => child.removeAttribute(attribute.name));
+          }
+        } else if (child.nodeType !== Node.TEXT_NODE) {
+          child.remove();
+        }
+      });
+    };
+    clean(parsed.body);
+    return parsed.body.innerHTML;
+  };
+
+  const agendaModal = document.querySelector("#agenda-modal");
+  const agendaForm = document.querySelector("#agenda-form");
+  const agendaFields = agendaForm.elements;
+  const resetAgendaForm = () => {
+    agendaForm.reset();
+    agendaFields.id.value = "";
+    agendaFields.date.value = dateKey(today);
+    agendaFields.priority.value = "normal";
+    agendaFields.status.value = "pending";
+    document.querySelector("#agenda-modal-title").textContent = "New agenda";
+    document.querySelector("#agenda-submit").textContent = "Save agenda";
+    document.querySelector("#agenda-error").textContent = "";
+  };
+  const editAgenda = (id) => {
+    const item = state.agendas.find((agenda) => agenda.id === id);
+    if (!item) return;
+    resetAgendaForm();
+    agendaFields.id.value = item.id;
+    agendaFields.title.value = item.title;
+    agendaFields.description.value = item.description || "";
+    agendaFields.date.value = item.date;
+    agendaFields.time.value = item.time || "";
+    agendaFields.deadline.value = item.deadline || "";
+    agendaFields.priority.value = item.priority;
+    agendaFields.status.value = item.status;
+    document.querySelector("#agenda-modal-title").textContent = "Edit agenda";
+    document.querySelector("#agenda-submit").textContent = "Save changes";
+    openModal("agenda-modal");
+  };
+  const toggleAgenda = (id) => {
+    const item = state.agendas.find((agenda) => agenda.id === id);
+    if (!item) return;
+    item.status = item.status === "completed" ? "pending" : "completed";
+    item.completedAt = item.status === "completed" ? currentTime() : null;
+    persist();
+    renderAll();
+    notify(item.status === "completed" ? "Nice work — agenda completed." : "Agenda moved back to in progress.");
+  };
+  agendaForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const formData = new FormData(agendaForm);
+    const title = String(formData.get("title") || "").trim();
+    const date = String(formData.get("date") || "");
+    const deadline = String(formData.get("deadline") || "");
+    if (!title || !date) {
+      document.querySelector("#agenda-error").textContent = "Please add a title and date.";
+      return;
+    }
+    if (deadline && deadline < date) {
+      document.querySelector("#agenda-error").textContent = "The deadline cannot be earlier than the scheduled date.";
+      return;
+    }
+    const existing = state.agendas.find((item) => item.id === formData.get("id"));
+    const status = String(formData.get("status"));
+    const item = {
+      id: existing?.id || uid(),
+      title,
+      description: String(formData.get("description") || "").trim(),
+      date,
+      time: String(formData.get("time") || ""),
+      deadline,
+      priority: String(formData.get("priority") || "normal"),
+      status,
+      createdAt: existing?.createdAt || currentTime(),
+      completedAt: status === "completed" ? (existing?.status === "completed" ? existing.completedAt : currentTime()) : null
+    };
+    if (existing) Object.assign(existing, item);
+    else state.agendas.push(item);
+    persist();
+    closeModal(agendaModal);
+    renderAll();
+    notify(existing ? "Agenda updated." : "Agenda added to your board.");
+  });
+
+  const documentModal = document.querySelector("#document-modal");
+  const documentForm = document.querySelector("#document-form");
+  const editor = document.querySelector("#document-editor");
+  const preview = document.querySelector("#document-preview");
+  const docFields = documentForm.elements;
+  const resetDocumentForm = () => {
+    documentForm.reset();
+    docFields.id.value = "";
+    editor.innerHTML = "";
+    editor.hidden = false;
+    preview.hidden = true;
+    preview.innerHTML = "";
+    document.querySelector("#document-modal-title").textContent = "New document";
+    document.querySelector("#document-submit").textContent = "Save document";
+    document.querySelector("#document-error").textContent = "";
+    document.querySelector("#preview-toggle").classList.remove("active");
+    document.querySelector("#saved-status").textContent = storageAvailable ? "Saved in this browser" : "Browser storage unavailable";
+  };
+  const editDocument = (id) => {
+    const doc = state.documents.find((documentItem) => documentItem.id === id);
+    if (!doc) return;
+    resetDocumentForm();
+    docFields.id.value = doc.id;
+    docFields.title.value = doc.title;
+    editor.innerHTML = sanitizeContent(doc.content);
+    document.querySelector("#document-modal-title").textContent = "Edit document";
+    document.querySelector("#document-submit").textContent = "Save changes";
+    openModal("document-modal");
+  };
+  documentForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const title = String(docFields.title.value || "").trim();
+    const content = sanitizeContent(editor.innerHTML);
+    if (!title) {
+      document.querySelector("#document-error").textContent = "Please give your document a title.";
+      return;
+    }
+    const existing = state.documents.find((item) => item.id === docFields.id.value);
+    const documentItem = { id: existing?.id || uid(), title, content, updatedAt: currentTime() };
+    if (existing) Object.assign(existing, documentItem);
+    else state.documents.push(documentItem);
+    persist();
+    closeModal(documentModal);
+    renderDocuments();
+    notify(existing ? "Document updated." : "Document saved.");
+  });
+  document.querySelectorAll(".editor-toolbar [data-format]").forEach((button) => {
+    button.addEventListener("click", () => {
+      editor.focus();
+      const command = button.dataset.format;
+      if (command === "formatBlock") document.execCommand(command, false, `<${button.dataset.value}>`);
+      else document.execCommand(command, false);
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
+  document.querySelector("#preview-toggle").addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    const show = preview.hidden;
+    preview.innerHTML = `<h1>${escapeHtml(docFields.title.value || "Untitled document")}</h1>${sanitizeContent(editor.innerHTML)}`;
+    preview.hidden = !show;
+    editor.hidden = show;
+    button.classList.toggle("active", show);
+    button.textContent = show ? "Edit" : "Preview";
+  });
+  document.querySelector("#export-pdf").addEventListener("click", () => {
+    if (!String(docFields.title.value || "").trim()) {
+      document.querySelector("#document-error").textContent = "Add a document title before exporting.";
+      docFields.title.focus();
+      return;
+    }
+    preview.innerHTML = `<h1>${escapeHtml(docFields.title.value.trim())}</h1>${sanitizeContent(editor.innerHTML)}`;
+    editor.hidden = true;
+    preview.hidden = false;
+    const previewButton = document.querySelector("#preview-toggle");
+    previewButton.classList.add("active");
+    previewButton.textContent = "Edit";
+    window.print();
+  });
+
+  document.addEventListener("click", (event) => {
+    const viewButton = event.target.closest("[data-view]");
+    if (viewButton) { showView(viewButton.dataset.view); return; }
+    const action = event.target.closest("[data-action]");
+    if (action?.dataset.action === "new-agenda") {
+      resetAgendaForm();
+      openModal("agenda-modal");
+      return;
+    }
+    if (action?.dataset.action === "new-document") {
+      resetDocumentForm();
+      openModal("document-modal");
+      return;
+    }
+    const closeButton = event.target.closest("[data-close]");
+    if (closeButton) { closeModal(closeButton.closest(".modal-backdrop")); return; }
+    const completeButton = event.target.closest("[data-complete]");
+    if (completeButton) { toggleAgenda(completeButton.dataset.complete); return; }
+    const editButton = event.target.closest("[data-edit-agenda]");
+    if (editButton) { editAgenda(editButton.dataset.editAgenda); return; }
+    const deleteAgendaButton = event.target.closest("[data-delete-agenda]");
+    if (deleteAgendaButton) {
+      const item = state.agendas.find((agenda) => agenda.id === deleteAgendaButton.dataset.deleteAgenda);
+      if (item && window.confirm(`Delete "${item.title}"? This cannot be undone.`)) {
+        state.agendas = state.agendas.filter((agenda) => agenda.id !== item.id);
+        persist();
+        renderAll();
+        notify("Agenda deleted.");
+      }
+      return;
+    }
+    const deleteDocumentButton = event.target.closest("[data-delete-document]");
+    if (deleteDocumentButton) {
+      event.stopPropagation();
+      const doc = state.documents.find((documentItem) => documentItem.id === deleteDocumentButton.dataset.deleteDocument);
+      if (doc && window.confirm(`Delete "${doc.title}"? This cannot be undone.`)) {
+        state.documents = state.documents.filter((documentItem) => documentItem.id !== doc.id);
+        persist();
+        renderDocuments();
+        notify("Document deleted.");
+      }
+      return;
+    }
+    const openDoc = event.target.closest("[data-open-document]");
+    if (openDoc) { editDocument(openDoc.dataset.openDocument); return; }
+    if (event.target.classList.contains("modal-backdrop")) closeModal(event.target);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") document.querySelectorAll(".modal-backdrop:not([hidden])").forEach(closeModal);
+    const card = event.target.closest?.("[data-open-document]");
+    if (card && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      editDocument(card.dataset.openDocument);
+    }
+  });
+  navButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
+  document.querySelector("#today-button").addEventListener("click", () => {
+    showView("dashboard");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  document.querySelector("#mobile-menu").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
+  document.querySelector("#agenda-search").addEventListener("input", renderAgenda);
+  document.querySelector("#agenda-filter").addEventListener("change", renderAgenda);
+  document.querySelectorAll(".view-tab").forEach((button) => button.addEventListener("click", () => {
+    agendaPeriod = button.dataset.period;
+    document.querySelectorAll(".view-tab").forEach((tab) => tab.classList.toggle("active", tab === button));
+    renderAgenda();
+  }));
+  document.querySelector("#document-search").addEventListener("input", renderDocuments);
+  document.querySelectorAll(".modal-backdrop").forEach((modal) => modal.addEventListener("click", (event) => {
+    if (event.target === modal) closeModal(modal);
+  }));
+
+  renderAll();
+  showView("dashboard");
+})();

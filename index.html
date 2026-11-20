@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>Sinioo Agenda — Your work, in good order</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Sinioo Agenda home">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span class="brand-name">sinioo<span>agenda</span></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="dashboard"><span class="nav-icon">◫</span>Overview</button>
+        <button class="nav-link" data-view="agenda"><span class="nav-icon">▦</span>Agenda board<span class="nav-count" id="nav-open-count">0</span></button>
+        <button class="nav-link" data-view="analytics"><span class="nav-icon">▥</span>Analytics</button>
+        <button class="nav-link" data-view="documents"><span class="nav-icon">▤</span>Documents</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip">
+          <div class="tip-icon">✳</div>
+          <strong>A little progress<br>goes a long way.</strong>
+          <span>Keep your focus on what matters today.</span>
+        </div>
+        <div class="profile">
+          <div class="avatar">S</div>
+          <div class="profile-copy"><strong>Sinioo member</strong><span>Personal workspace</span></div>
+          <span class="profile-more">···</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Toggle navigation">☰</button>
+        <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="current-section">Overview</strong></div>
+        <div class="topbar-actions">
+          <span class="today-label" id="today-label"></span>
+          <button class="icon-button" id="today-button" aria-label="Go to today's overview" title="Today">◷</button>
+          <button class="top-avatar" aria-label="User profile">S</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="view active" id="view-dashboard">
+          <div class="page-heading dashboard-heading">
+            <div><p class="eyebrow" id="greeting">YOUR DAY, AT A GLANCE</p><h1>Good morning<span class="heading-dot">.</span></h1><p class="subheading">A clear mind starts with a clear plan.</p></div>
+            <button class="button button-primary" data-action="new-agenda"><span>＋</span> New agenda</button>
+          </div>
+          <div class="dashboard-grid">
+            <div class="main-column">
+              <article class="card today-card">
+                <div class="card-heading">
+                  <div><div class="section-title"><span class="heading-icon sun-icon">☼</span><h2>Today</h2></div><p class="muted" id="today-summary">Your schedule for today</p></div>
+                  <button class="text-button" data-view="agenda">View agenda <span>→</span></button>
+                </div>
+                <div class="today-list" id="today-list"></div>
+                <div class="empty-state compact-empty" id="today-empty" hidden><span class="empty-icon">☼</span><strong>A little room to breathe.</strong><p>No activities scheduled for today.</p><button class="text-button" data-action="new-agenda">Plan something →</button></div>
+              </article>
+              <article class="card week-card">
+                <div class="card-heading">
+                  <div><div class="section-title"><span class="heading-icon">▥</span><h2>This week</h2></div><p class="muted" id="week-range"></p></div>
+                  <button class="text-button" data-view="analytics">See analytics <span>→</span></button>
+                </div>
+                <div class="week-chart" id="week-chart"></div>
+                <div class="chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot planned-dot"></i>Planned</span><span class="chart-total" id="week-total"></span></div>
+              </article>
+            </div>
+            <div class="side-column">
+              <article class="card focus-card">
+                <div class="section-title"><span class="heading-icon focus-icon">✳</span><h2>Your focus</h2></div>
+                <p class="muted">A small step in the right direction.</p>
+                <div class="focus-progress"><div class="progress-ring" id="progress-ring"><div><strong id="focus-percent">0%</strong><span>done</span></div></div><div class="focus-copy"><strong id="focus-count">0 of 0</strong><span>agendas completed<br>this week</span></div></div>
+                <button class="button button-soft full-button" data-view="analytics">View your progress <span>→</span></button>
+              </article>
+              <article class="card deadlines-card">
+                <div class="card-heading"><div class="section-title"><span class="heading-icon deadline-icon">◷</span><h2>Coming up</h2></div><button class="icon-more" data-view="agenda" aria-label="View all agendas">···</button></div>
+                <div id="upcoming-list" class="upcoming-list"></div>
+                <div class="empty-inline" id="upcoming-empty" hidden>Nothing coming up. You're all caught up!</div>
+              </article>
+              <button class="quick-doc" data-action="new-document"><span class="doc-icon">▤</span><span><strong>Start a document</strong><small>Capture an idea or make a plan</small></span><b>↗</b></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-agenda">
+          <div class="page-heading">
+            <div><p class="eyebrow">YOUR PERSONAL PLANNER</p><h1>Agenda board<span class="heading-dot">.</span></h1><p class="subheading">Make space for the work that matters.</p></div>
+            <button class="button button-primary" data-action="new-agenda"><span>＋</span> New agenda</button>
+          </div>
+          <div class="agenda-toolbar card">
+            <div class="view-tabs" role="tablist" aria-label="Agenda view"><button class="view-tab active" data-period="all">All agendas</button><button class="view-tab" data-period="day">Today</button><button class="view-tab" data-period="week">This week</button><button class="view-tab" data-period="month">This month</button></div>
+            <div class="toolbar-right"><label class="search-box"><span>⌕</span><input id="agenda-search" type="search" placeholder="Search agendas..." aria-label="Search agendas"></label><select id="agenda-filter" aria-label="Filter agendas"><option value="all">All status</option><option value="pending">In progress</option><option value="completed">Completed</option><option value="overdue">Overdue</option></select></div>
+          </div>
+          <div class="agenda-date-label" id="agenda-date-label"></div>
+          <div class="agenda-list" id="agenda-list"></div>
+          <div class="empty-state large-empty" id="agenda-empty" hidden><span class="empty-icon">▦</span><strong>Your next great day starts here.</strong><p>Add an agenda to plan your schedule and keep important dates in view.</p><button class="button button-primary" data-action="new-agenda">＋ Create your first agenda</button></div>
+        </section>
+
+        <section class="view" id="view-analytics">
+          <div class="page-heading">
+            <div><p class="eyebrow">A MOMENT TO REFLECT</p><h1>Your progress<span class="heading-dot">.</span></h1><p class="subheading">Small wins add up. Here's how your week is taking shape.</p></div>
+            <div class="week-chip"><span>▦</span><span id="analytics-week-range"></span></div>
+          </div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>Agendas created</span><i class="stat-icon purple">▦</i></div><strong id="stat-created">0</strong><small>This week</small><div class="stat-foot" id="stat-created-foot"></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Activities completed</span><i class="stat-icon green">✓</i></div><strong id="stat-completed">0</strong><small>This week</small><div class="stat-foot">Every finished task is progress.</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Still in progress</span><i class="stat-icon orange">◷</i></div><strong id="stat-pending">0</strong><small>Active agendas</small><div class="stat-foot">One thing at a time.</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Overdue</span><i class="stat-icon red">!</i></div><strong id="stat-overdue">0</strong><small>Need a little attention</small><div class="stat-foot" id="stat-overdue-foot">You have it under control.</div></article>
+          </div>
+          <div class="analytics-grid">
+            <article class="card analytics-chart-card"><div class="card-heading"><div><div class="section-title"><span class="heading-icon">▥</span><h2>Weekly activity</h2></div><p class="muted">Your planned and completed agendas by day</p></div></div><div class="analytics-chart" id="analytics-chart"></div></article>
+            <article class="card completion-card"><div class="section-title"><span class="heading-icon">◉</span><h2>Completion rate</h2></div><p class="muted">Your weekly follow-through</p><div class="completion-visual"><div class="completion-ring" id="completion-ring"><div><strong id="completion-rate">0%</strong><span>complete</span></div></div></div><div class="completion-detail"><span>Completed this week</span><strong id="completion-numbers">0 of 0 agendas</strong></div></article>
+          </div>
+          <article class="card progress-card"><div class="card-heading"><div><div class="section-title"><span class="heading-icon">✳</span><h2>Agenda & deadline progress</h2></div><p class="muted">A little visibility makes a big difference.</p></div><button class="text-button" data-view="agenda">Open agenda board →</button></div>
+            <div class="progress-rows"><div class="progress-row"><div><span>Agenda completion</span><strong id="agenda-progress-label">0%</strong></div><div class="bar-track"><span id="agenda-progress-bar"></span></div></div><div class="progress-row"><div><span>Deadlines met</span><strong id="deadline-progress-label">0%</strong></div><div class="bar-track deadline-track"><span id="deadline-progress-bar"></span></div></div></div>
+          </article>
+        </section>
+
+        <section class="view" id="view-documents">
+          <div class="page-heading">
+            <div><p class="eyebrow">YOUR IDEAS, BEAUTIFULLY ORGANISED</p><h1>Documents<span class="heading-dot">.</span></h1><p class="subheading">A quiet place to gather your thoughts and make them official.</p></div>
+            <button class="button button-primary" data-action="new-document"><span>＋</span> New document</button>
+          </div>
+          <div class="documents-toolbar"><div class="doc-count" id="document-count">Your documents <span>0</span></div><label class="search-box"><span>⌕</span><input id="document-search" type="search" placeholder="Find a document..." aria-label="Search documents"></label></div>
+          <div class="document-grid" id="document-grid"></div>
+          <div class="empty-state large-empty" id="documents-empty" hidden><span class="empty-icon">▤</span><strong>A blank page is full of possibility.</strong><p>Create a document for your next idea, meeting notes or project brief.</p><button class="button button-primary" data-action="new-document">＋ Create a document</button></div>
+        </section>
+      </div>
+      <footer class="footer"><span><span class="footer-mark">✳</span> A little more in order, every day.</span><span>Made for the Sinioo team</span></footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="agenda-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="agenda-modal-title">
+      <div class="modal-header"><div><p class="eyebrow">MAKE A PLAN</p><h2 id="agenda-modal-title">New agenda</h2></div><button class="modal-close" data-close aria-label="Close dialog">×</button></div>
+      <form id="agenda-form">
+        <input type="hidden" name="id">
+        <label class="form-field full-field"><span>Title <b>*</b></span><input name="title" maxlength="100" required placeholder="e.g. Prepare weekly team update"></label>
+        <label class="form-field full-field"><span>Description <small>Optional</small></span><textarea name="description" rows="3" maxlength="500" placeholder="Add a few details to help you get started..."></textarea></label>
+        <div class="form-row"><label class="form-field"><span>Date <b>*</b></span><input name="date" type="date" required></label><label class="form-field"><span>Time <small>Optional</small></span><input name="time" type="time"></label></div>
+        <div class="form-row"><label class="form-field"><span>Deadline <small>Optional</small></span><input name="deadline" type="date"></label><label class="form-field"><span>Priority</span><select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></label></div>
+        <label class="form-field full-field"><span>Status</span><select name="status"><option value="pending">In progress</option><option value="completed">Completed</option></select></label>
+        <div class="form-error" id="agenda-error" role="alert"></div>
+        <div class="modal-actions"><button type="button" class="button button-outline" data-close>Cancel</button><button type="submit" class="button button-primary" id="agenda-submit">Save agenda</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="document-modal" hidden>
+    <section class="modal document-modal" role="dialog" aria-modal="true" aria-labelledby="document-modal-title">
+      <div class="modal-header"><div><p class="eyebrow">YOUR WRITING SPACE</p><h2 id="document-modal-title">New document</h2></div><button class="modal-close" data-close aria-label="Close dialog">×</button></div>
+      <form id="document-form">
+        <input type="hidden" name="id">
+        <label class="form-field full-field"><span>Document title <b>*</b></span><input name="title" maxlength="100" required placeholder="Give your document a name"></label>
+        <div class="editor-toolbar" aria-label="Text formatting">
+          <button type="button" data-format="bold" title="Bold"><b>B</b></button><button type="button" data-format="italic" title="Italic"><i>I</i></button><button type="button" data-format="insertUnorderedList" title="Bulleted list">☷</button><button type="button" data-format="formatBlock" data-value="h2" title="Heading">H₂</button><button type="button" data-format="formatBlock" data-value="p" title="Paragraph">¶</button><span class="toolbar-divider"></span><button type="button" id="preview-toggle" title="Preview document">Preview</button>
+        </div>
+        <div class="editor-wrap"><div class="document-editor" id="document-editor" contenteditable="true" role="textbox" aria-label="Document content" aria-multiline="true" data-placeholder="Start with a thought, a plan, or a few notes..."></div><article class="document-preview" id="document-preview" hidden></article></div>
+        <div class="form-error" id="document-error" role="alert"></div>
+        <div class="modal-actions document-actions"><span class="saved-status" id="saved-status">Saved in this browser</span><div><button type="button" class="button button-outline" data-close>Close</button><button type="button" class="button button-soft" id="export-pdf">↓ Export PDF</button><button type="submit" class="button button-primary" id="document-submit">Save document</button></div></div>
+      </form>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
