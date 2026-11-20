@@ -47,81 +47,64 @@
     clearTimeout(notify.timeout);
     notify.timeout = setTimeout(() => toast.classList.remove("show"), 2800);
   };
-  let state = { agendas: [], documents: [] };
-  let currentUser = null;
-  const supabaseConfig = window.SINIOO_SUPABASE_CONFIG || {};
-  const supabaseConfigured = Boolean(supabaseConfig.url && supabaseConfig.anonKey && window.supabase?.createClient);
-  let supabaseClient = null;
-  if (supabaseConfigured) {
-    try {
-      supabaseClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey);
-    } catch (error) {
-      console.error("Supabase configuration is invalid.", error);
-    }
-  }
-  const backendReady = Boolean(supabaseClient);
-
-  const agendaFromRow = (row) => ({
-    id: row.id,
-    title: row.title,
-    description: row.description || "",
-    date: row.scheduled_date,
-    time: row.scheduled_time ? row.scheduled_time.slice(0, 5) : "",
-    deadline: row.deadline || "",
-    priority: row.priority,
-    status: row.status,
-    createdAt: row.created_at,
-    completedAt: row.completed_at
-  });
-  const documentFromRow = (row) => ({
-    id: row.id,
-    title: row.title,
-    content: row.content_html || "",
-    updatedAt: row.updated_at
-  });
-  const loadUserData = async (user) => {
-    const [agendaResult, documentResult] = await Promise.all([
-      supabaseClient.from("agendas").select("*").eq("user_id", user.id).order("scheduled_date").order("scheduled_time"),
-      supabaseClient.from("documents").select("*").eq("user_id", user.id).order("updated_at", { ascending: false })
-    ]);
-    if (agendaResult.error) throw agendaResult.error;
-    if (documentResult.error) throw documentResult.error;
-    state = {
-      agendas: agendaResult.data.map(agendaFromRow),
-      documents: documentResult.data.map(documentFromRow)
+  const storageKey = "sinioo-agenda-v1";
+  const seedData = () => {
+    const now = currentTime();
+    return {
+      agendas: [
+        { id: uid(), title: "Morning team check-in", description: "Align on priorities and share a few updates.", date: dateKey(today), time: "09:30", deadline: "", priority: "normal", status: "pending", createdAt: now, completedAt: null },
+        { id: uid(), title: "Review Q4 campaign concepts", description: "Gather feedback on the latest creative direction.", date: dateKey(today), time: "11:00", deadline: shiftDate(today, 1), priority: "high", status: "pending", createdAt: now, completedAt: null },
+        { id: uid(), title: "Send project notes to the team", description: "Share key decisions and next steps from the planning session.", date: shiftDate(today, 1), time: "14:00", deadline: shiftDate(today, 2), priority: "high", status: "pending", createdAt: now, completedAt: null },
+        { id: uid(), title: "Share the revised project outline", description: "Collect final notes and send the outline to the team.", date: shiftDate(today, -1), time: "16:00", deadline: shiftDate(today, -1), priority: "high", status: "pending", createdAt: now, completedAt: null },
+        { id: uid(), title: "Organise reference materials", description: "A quick tidy-up of the project folder.", date: shiftDate(today, -1), time: "15:30", deadline: "", priority: "low", status: "completed", createdAt: now, completedAt: currentTime() },
+        { id: uid(), title: "Prepare next week's focus list", description: "", date: shiftDate(today, 3), time: "", deadline: shiftDate(today, 5), priority: "normal", status: "pending", createdAt: now, completedAt: null }
+      ],
+      documents: [
+        { id: uid(), title: "Weekly team notes", content: "<h2>Project updates</h2><p>Share a quick summary of progress, decisions and what comes next.</p><ul><li>Review current priorities</li><li>Capture open questions</li><li>Agree on next steps</li></ul>", updatedAt: now },
+        { id: uid(), title: "Ideas & inspiration", content: "<p>A place to collect ideas as they come. Keep it simple, stay curious, and build on the things that spark a little energy.</p>", updatedAt: now }
+      ]
     };
   };
+  const persistState = (nextState) => {
+    window.localStorage.setItem(storageKey, JSON.stringify(nextState));
+  };
+  const loadLocalData = () => {
+    const stored = window.localStorage.getItem(storageKey);
+    if (!stored) {
+      const initialState = seedData();
+      persistState(initialState);
+      return initialState;
+    }
+    const parsed = JSON.parse(stored);
+    if (!parsed || !Array.isArray(parsed.agendas) || !Array.isArray(parsed.documents)) {
+      throw new Error("Saved agenda data is not valid.");
+    }
+    return { agendas: parsed.agendas, documents: parsed.documents };
+  };
+  let state;
+  try {
+    state = loadLocalData();
+  } catch (error) {
+    state = seedData();
+    setTimeout(() => notify(`Could not load saved data from this browser: ${error.message}`), 0);
+  }
   const saveAgendaRecord = async (item) => {
-    const { data, error } = await supabaseClient.from("agendas").upsert({
-      id: item.id,
-      user_id: currentUser.id,
-      title: item.title,
-      description: item.description,
-      scheduled_date: item.date,
-      scheduled_time: item.time || null,
-      deadline: item.deadline || null,
-      priority: item.priority,
-      status: item.status,
-      created_at: item.createdAt,
-      completed_at: item.completedAt
-    }).select("*").single();
-    if (error) throw error;
-    return agendaFromRow(data);
+    const agendas = state.agendas.some((agenda) => agenda.id === item.id)
+      ? state.agendas.map((agenda) => agenda.id === item.id ? item : agenda)
+      : [...state.agendas, item];
+    persistState({ ...state, agendas });
+    return item;
   };
   const saveDocumentRecord = async (item) => {
-    const { data, error } = await supabaseClient.from("documents").upsert({
-      id: item.id,
-      user_id: currentUser.id,
-      title: item.title,
-      content_html: item.content,
-      updated_at: item.updatedAt
-    }).select("*").single();
-    if (error) throw error;
-    return documentFromRow(data);
+    const documents = state.documents.some((doc) => doc.id === item.id)
+      ? state.documents.map((doc) => doc.id === item.id ? item : doc)
+      : [...state.documents, item];
+    persistState({ ...state, documents });
+    return item;
   };
   const deleteRecord = async (table, id) => {
-    const { error } = await supabaseClient.from(table).delete().eq("id", id).eq("user_id", currentUser.id);
-    if (error) throw error;
+    if (table !== "agendas" && table !== "documents") throw new Error("Unknown record type.");
+    persistState({ ...state, [table]: state[table].filter((item) => item.id !== id) });
   };
   const isOverdue = (item) => item.status !== "completed" && Boolean(item.deadline) && item.deadline < dateKey(today);
   const dayName = (date, options = { weekday: "short" }) => date.toLocaleDateString(undefined, options);
@@ -446,7 +429,7 @@
     document.querySelector("#document-submit").textContent = "Save document";
     document.querySelector("#document-error").textContent = "";
     document.querySelector("#preview-toggle").classList.remove("active");
-    document.querySelector("#saved-status").textContent = "Saved to your account";
+    document.querySelector("#saved-status").textContent = "Saved in this browser";
   };
   const editDocument = (id) => {
     const doc = state.documents.find((documentItem) => documentItem.id === id);
@@ -592,140 +575,6 @@
     if (event.target === modal) closeModal(modal);
   }));
 
-  const authScreen = document.querySelector("#auth-screen");
-  const appShell = document.querySelector("#app-shell");
-  const emailForm = document.querySelector("#email-form");
-  const codeForm = document.querySelector("#code-form");
-  const emailInput = document.querySelector("#auth-email");
-  const codeInput = document.querySelector("#auth-code");
-  const authMessage = document.querySelector("#auth-message");
-  const authSetup = document.querySelector("#auth-setup");
-  const authSignOut = document.querySelector("#auth-sign-out");
-  let activeUserId = null;
-  const setAuthMessage = (message, isError = false) => {
-    authMessage.textContent = message;
-    authMessage.classList.toggle("error", isError);
-  };
-  const activateSession = async (session) => {
-    const user = session?.user;
-    if (!user) {
-      activeUserId = null;
-      currentUser = null;
-      appShell.hidden = true;
-      authScreen.hidden = false;
-      emailForm.hidden = false;
-      codeForm.hidden = true;
-      authSignOut.hidden = true;
-      setAuthMessage("");
-      return;
-    }
-    if (activeUserId === user.id) return;
-    activeUserId = user.id;
-    currentUser = user;
-    appShell.hidden = true;
-    authScreen.hidden = false;
-    authSignOut.hidden = true;
-    setAuthMessage("Loading your private workspace…");
-    try {
-      await loadUserData(user);
-      document.querySelector("#profile-email").textContent = user.email || "Sinioo member";
-      document.querySelector("#profile-name").textContent = user.email?.split("@")[0] || "Sinioo member";
-      authScreen.hidden = true;
-      appShell.hidden = false;
-      renderAll();
-      showView("dashboard");
-    } catch (error) {
-      activeUserId = null;
-      setAuthMessage(`Could not load your workspace: ${error.message}. Check that the database setup has been applied.`, true);
-      authSignOut.hidden = false;
-    }
-  };
-
-  if (!backendReady) {
-    authScreen.hidden = false;
-    appShell.hidden = true;
-    authSetup.hidden = false;
-    emailForm.querySelector("button").disabled = true;
-    setAuthMessage(supabaseConfigured ? "The Supabase client could not be initialized. Check supabase-config.js." : "");
-  } else {
-    authScreen.hidden = false;
-    emailForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (window.location.protocol !== "http:" && window.location.protocol !== "https:") {
-        setAuthMessage("Email sign-in requires the app to be served over HTTP. Run `py -m http.server 8000` and open http://localhost:8000.", true);
-        return;
-      }
-      const email = emailInput.value.trim().toLowerCase();
-      const button = document.querySelector("#send-code");
-      button.disabled = true;
-      setAuthMessage("Sending your sign-in email…");
-      try {
-        const { error } = await supabaseClient.auth.signInWithOtp({
-          email,
-          options: { shouldCreateUser: false, emailRedirectTo: window.location.origin }
-        });
-        if (error) throw error;
-        emailInput.value = email;
-        emailForm.hidden = true;
-        codeForm.hidden = false;
-        codeInput.focus();
-        setAuthMessage(`If this address is invited, check ${email} for a sign-in link or verification code. Follow the link in the email, or enter its six-digit code here. If no email arrives, ask an admin to check the invite and email delivery.`);
-      } catch (error) {
-        setAuthMessage(`Could not send a sign-in email: ${error.message}`, true);
-      } finally {
-        button.disabled = false;
-      }
-    });
-    codeForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const token = codeInput.value.trim();
-      if (!/^\d{6}$/.test(token)) {
-        setAuthMessage("Enter the six-digit code from your email.", true);
-        return;
-      }
-      const button = document.querySelector("#verify-code");
-      button.disabled = true;
-      setAuthMessage("Verifying your code…");
-      try {
-        const { data, error } = await supabaseClient.auth.verifyOtp({
-          email: emailInput.value.trim().toLowerCase(),
-          token,
-          type: "email"
-        });
-        if (error) throw error;
-        await activateSession(data.session);
-      } catch (error) {
-        setAuthMessage(`Could not verify the code: ${error.message}`, true);
-      } finally {
-        button.disabled = false;
-      }
-    });
-    document.querySelector("#change-email").addEventListener("click", () => {
-      codeForm.hidden = true;
-      emailForm.hidden = false;
-      codeInput.value = "";
-      setAuthMessage("");
-      emailInput.focus();
-    });
-    document.querySelector("#sign-out").addEventListener("click", async () => {
-      const { error } = await supabaseClient.auth.signOut();
-      if (error) {
-        notify(`Could not sign out: ${error.message}`);
-        return;
-      }
-      await activateSession(null);
-    });
-    authSignOut.addEventListener("click", async () => {
-      const { error } = await supabaseClient.auth.signOut();
-      if (error) setAuthMessage(`Could not sign out: ${error.message}`, true);
-      else await activateSession(null);
-    });
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
-      window.setTimeout(() => activateSession(session), 0);
-    });
-    supabaseClient.auth.getSession().then(({ data, error }) => {
-      if (error) throw error;
-      return activateSession(data.session);
-    }).catch((error) => setAuthMessage(`Could not check your sign-in: ${error.message}`, true));
-  }
+  renderAll();
+  showView("dashboard");
 })();
