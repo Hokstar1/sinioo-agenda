@@ -26,7 +26,7 @@ The previously provisioned Supabase project and [`supabase-schema.sql`](./supaba
 
 - Dashboard with today's schedule, upcoming deadlines, and weekly progress.
 - Agenda board with create, edit, complete, delete, date views, search, and status filters.
-- Weekly analytics for created, completed, pending, overdue, and deadline progress.
+- Weekly analytics for created, completed, pending, overdue, and deadline progress, with larger color-coded daily status charts.
 - Formatted document editor, preview, local saving, and PDF export through the browser's print dialog.
 - Sinioo-inspired splash, welcome, and demo sign-in screens, plus local appearance settings.
 

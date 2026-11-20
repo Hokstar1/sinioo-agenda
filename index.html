@@ -120,8 +120,6 @@
         <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="current-section">Overview</strong></div>
         <div class="topbar-actions">
           <span class="today-label" id="today-label"></span>
-          <button class="icon-button" id="today-button" aria-label="Go to today's overview" title="Today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></button>
-          <button class="top-avatar" data-view="settings" aria-label="Open settings" title="Settings">S</button>
         </div>
       </header>
 
@@ -161,8 +159,8 @@
                 <div><div class="section-title"><span class="heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M22 20V8"/><path d="M2 20.5h21"/></svg></span><h2>This week</h2></div><p class="muted" id="week-range"></p></div>
                 <button class="text-button" data-view="analytics">See analytics <span>→</span></button>
               </div>
-              <div class="week-chart" id="week-chart"></div>
-              <div class="chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot planned-dot"></i>Planned</span><span class="chart-total" id="week-total"></span></div>
+              <div class="week-chart" id="week-chart" role="group" aria-label="Weekly agenda status by day"></div>
+              <div class="chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot in-progress-dot"></i>In progress</span><span><i class="legend-dot overdue-dot"></i>Overdue</span><span class="chart-total" id="week-total"></span></div>
             </article>
           </div>
         </section>
@@ -193,7 +191,7 @@
             <article class="stat-card"><div class="stat-top"><span>Overdue</span><i class="stat-icon red">!</i></div><strong id="stat-overdue">0</strong><small>Need a little attention</small><div class="stat-foot" id="stat-overdue-foot">You have it under control.</div></article>
           </div>
           <div class="analytics-grid">
-            <article class="card analytics-chart-card"><div class="card-heading"><div><div class="section-title"><span class="heading-icon">▥</span><h2>Weekly activity</h2></div><p class="muted">Your planned and completed agendas by day</p></div></div><div class="analytics-chart" id="analytics-chart"></div></article>
+            <article class="card analytics-chart-card"><div class="card-heading"><div><div class="section-title"><span class="heading-icon">▥</span><h2>Weekly activity</h2></div><p class="muted">Your agenda status by day</p></div></div><div class="analytics-chart" id="analytics-chart" role="group" aria-label="Weekly agenda status by day"></div><div class="chart-legend analytics-chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot in-progress-dot"></i>In progress</span><span><i class="legend-dot overdue-dot"></i>Overdue</span></div></article>
             <article class="card completion-card"><div class="section-title"><span class="heading-icon">◉</span><h2>Completion rate</h2></div><p class="muted">Your weekly follow-through</p><div class="completion-visual"><div class="completion-ring" id="completion-ring"><div><strong id="completion-rate">0%</strong><span>complete</span></div></div></div><div class="completion-detail"><span>Completed this week</span><strong id="completion-numbers">0 of 0 agendas</strong></div></article>
           </div>
           <article class="card progress-card"><div class="card-heading"><div><div class="section-title"><span class="heading-icon">✳</span><h2>Agenda & deadline progress</h2></div><p class="muted">A little visibility makes a big difference.</p></div><button class="text-button" data-view="agenda">Open agenda board →</button></div>

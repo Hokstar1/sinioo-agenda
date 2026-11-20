@@ -129,6 +129,12 @@
     setTimeout(() => notify(`Could not load workspace settings: ${error.message}`), 0);
   }
   const isOverdue = (item) => item.status !== "completed" && Boolean(item.deadline) && item.deadline < dateKey(today);
+  const countAgendaStatuses = (items) => items.reduce((counts, item) => {
+    if (item.status === "completed") counts.completed += 1;
+    else if (isOverdue(item)) counts.overdue += 1;
+    else counts.inProgress += 1;
+    return counts;
+  }, { completed: 0, inProgress: 0, overdue: 0 });
   const dayName = (date, options = { weekday: "short" }) => date.toLocaleDateString(undefined, options);
   const weekDates = () => Array.from({ length: 7 }, (_, index) => {
     const date = weekStart(today);
@@ -264,15 +270,21 @@
     document.querySelector("#progress-ring").style.background = `conic-gradient(var(--purple) ${rate}%, #efedf5 0)`;
     document.querySelector("#week-range").textContent = `${formatDate(dateKey(weekStart(today)), { month: "short", day: "numeric" })} – ${formatDate(dateKey(weekEnd(today)), { month: "short", day: "numeric" })}`;
     const days = weekDates();
-    document.querySelector("#week-chart").innerHTML = days.map((date) => {
+    const dayActivities = days.map((date) => {
       const key = dateKey(date);
       const activities = state.agendas.filter((item) => item.date === key);
-      const planned = activities.length;
-      const finished = activities.filter((item) => item.status === "completed").length;
-      const max = Math.max(3, ...days.map((day) => state.agendas.filter((item) => item.date === dateKey(day)).length));
-      const base = (value) => value ? Math.max(12, value / max * 148) : 3;
-      return `<div class="day-column ${key === dateKey(today) ? "today" : ""}"><div class="bar-pair"><span class="bar planned" style="height:${base(planned)}px"></span><span class="bar finished" style="height:${base(finished)}px"></span></div><span class="day-name">${dayName(date)}</span></div>`;
-    }).join("");
+      return { date, key, activities, counts: countAgendaStatuses(activities) };
+    });
+    const max = Math.max(3, ...dayActivities.map(({ activities }) => activities.length));
+    const barHeight = (value) => value ? Math.max(12, value / max * 190) : 3;
+    document.querySelector("#week-chart").innerHTML = dayActivities.map(({ date, key, counts }) => `
+      <div class="day-column ${key === dateKey(today) ? "today" : ""}" role="group" aria-label="${escapeHtml(dayName(date, { weekday: "long" }))}">
+        <div class="bar-pair">
+          <span class="bar in-progress" role="img" aria-label="${counts.inProgress} in progress" title="${counts.inProgress} in progress" style="height:${barHeight(counts.inProgress)}px"></span>
+          <span class="bar finished" role="img" aria-label="${counts.completed} completed" title="${counts.completed} completed" style="height:${barHeight(counts.completed)}px"></span>
+          <span class="bar overdue" role="img" aria-label="${counts.overdue} overdue" title="${counts.overdue} overdue" style="height:${barHeight(counts.overdue)}px"></span>
+        </div><span class="day-name">${dayName(date)}</span>
+      </div>`).join("");
     document.querySelector("#week-total").textContent = `${completed} of ${weekly.length} complete`;
   };
 
@@ -338,14 +350,20 @@
     document.querySelector("#deadline-progress-label").textContent = `${deadlineRate}%`;
     document.querySelector("#deadline-progress-bar").style.width = `${deadlineRate}%`;
     const days = weekDates();
-    const max = Math.max(3, ...days.map((day) => state.agendas.filter((item) => item.date === dateKey(day)).length));
-    document.querySelector("#analytics-chart").innerHTML = days.map((date) => {
+    const dayActivities = days.map((date) => {
       const activities = state.agendas.filter((item) => item.date === dateKey(date));
-      const planned = activities.length;
-      const done = activities.filter((item) => item.status === "completed").length;
-      const height = (value) => value ? Math.max(12, value / max * 148) : 3;
-      return `<div class="day-column ${dateKey(date) === dateKey(today) ? "today" : ""}"><div class="bar-pair"><span class="bar planned" style="height:${height(planned)}px" title="${planned} planned"></span><span class="bar finished" style="height:${height(done)}px" title="${done} completed"></span></div><span class="day-name">${dayName(date)}</span></div>`;
-    }).join("");
+      return { date, activities, counts: countAgendaStatuses(activities) };
+    });
+    const max = Math.max(3, ...dayActivities.map(({ activities }) => activities.length));
+    const barHeight = (value) => value ? Math.max(12, value / max * 170) : 3;
+    document.querySelector("#analytics-chart").innerHTML = dayActivities.map(({ date, counts }) => `
+      <div class="day-column ${dateKey(date) === dateKey(today) ? "today" : ""}" role="group" aria-label="${escapeHtml(dayName(date, { weekday: "long" }))}">
+        <div class="bar-pair">
+          <span class="bar in-progress" role="img" aria-label="${counts.inProgress} in progress" title="${counts.inProgress} in progress" style="height:${barHeight(counts.inProgress)}px"></span>
+          <span class="bar finished" role="img" aria-label="${counts.completed} completed" title="${counts.completed} completed" style="height:${barHeight(counts.completed)}px"></span>
+          <span class="bar overdue" role="img" aria-label="${counts.overdue} overdue" title="${counts.overdue} overdue" style="height:${barHeight(counts.overdue)}px"></span>
+        </div><span class="day-name">${dayName(date)}</span>
+      </div>`).join("");
   };
 
   const renderDocuments = () => {
@@ -626,10 +644,6 @@
     }
   });
   navButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
-  document.querySelector("#today-button").addEventListener("click", () => {
-    showView("dashboard");
-    document.querySelector(".content").scrollTo({ top: 0, behavior: "smooth" });
-  });
   document.querySelector("#mobile-menu").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
   document.querySelector("#agenda-search").addEventListener("input", renderAgenda);
   document.querySelector("#agenda-filter").addEventListener("change", renderAgenda);

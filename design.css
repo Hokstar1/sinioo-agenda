@@ -190,7 +190,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .nav-link:hover { background: #f7f5f0; color: #171717; }
 .nav-link.active { background: #171717; color: #fff; }
 .nav-icon { width: 22px; height: 22px; display: grid; place-items: center; color: #89857e; }
-.nav-icon svg, .icon-button svg, .heading-icon svg, .settings-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nav-icon svg, .heading-icon svg, .settings-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .nav-link.active .nav-icon { color: #fff; }
 .nav-count { min-width: 24px; padding: 3px 7px; border-radius: 999px; background: #f0eee9; color: #69655f; font-size: 11px; }
 .nav-link.active .nav-count { background: #ffffff2b; color: #fff; }
@@ -200,7 +200,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .sidebar-tip strong { font: 600 15px/1.4 "Playfair Display", Georgia, serif; }
 .sidebar-tip>span { color: #79756f; font-size: 12px; line-height: 1.6; }
 .profile { padding: 15px 3px 0; gap: 11px; border-color: #e9e6df; }
-.avatar, .top-avatar { width: 38px; height: 38px; background: #171717; color: white; font-size: 14px; }
+.avatar { width: 38px; height: 38px; background: #171717; color: white; font-size: 14px; }
 .profile-copy { gap: 4px; }
 .profile-copy strong { font-size: 13px; }
 .profile-copy span { color: #8c8881; font-size: 11px; }
@@ -227,9 +227,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .breadcrumb strong { color: #262522; font-size: 14px; }
 .topbar-actions { gap: 14px; }
 .today-label { color: #6f6b65; font-size: 13px; }
-.icon-button { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 11px; color: #45423d; }
-.icon-button svg { width: 20px; height: 20px; }
-.top-avatar { border: 0; font: italic 600 17px "Playfair Display", Georgia, serif; }
 .content {
   width: 100%;
   height: 100%;
@@ -278,25 +275,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .empty-state strong { font: 600 16px "Playfair Display", Georgia, serif; }
 .empty-state p { font-size: 13px; line-height: 1.7; }
 .large-empty { border-color: #ded9cf; border-radius: 18px; }
-.week-chart { height: 258px; gap: 20px; padding: 25px 16px 3px; }
+.week-chart { height: 320px; gap: 20px; padding: 25px 16px 3px; }
 .day-column { gap: 10px; }
-.bar-pair { height: 185px; gap: 8px; }
-.bar { width: min(30px, 40%); min-height: 4px; border-radius: 7px 7px 2px 2px; }
-.bar.planned { background: #dce2e5; }
-.bar.finished { background: var(--purple); }
-.day-column:nth-child(2n) .bar.finished { background: #54828b; }
-.day-column:nth-child(3n) .bar.finished { background: #d29a4a; }
+.bar-pair { height: 230px; gap: 7px; }
+.bar { width: min(30px, 28%); min-height: 4px; border-radius: 7px 7px 2px 2px; }
+.bar.in-progress { background: #d29a4a; }
+.bar.finished { background: #54877d; }
+.bar.overdue { background: #c96c5a; }
 .day-name { color: #77736d; font-size: 12px; }
 .day-column.today .day-name { color: var(--purple-dark); }
 .chart-legend { gap: 20px; margin-top: 15px; color: #6e6a64; font-size: 12px; }
 .legend-dot { width: 10px; height: 10px; }
-.done-dot { background: var(--purple); }
-.planned-dot { background: #dce2e5; }
+.done-dot { background: #54877d; }
+.in-progress-dot { background: #d29a4a; }
+.overdue-dot { background: #c96c5a; }
 .chart-total { color: #373530; font-size: 13px; font-weight: 700; }
 .focus-card { background: linear-gradient(145deg, #fff 58%, #fbf3eb); }
-.progress-ring { width: 100px; height: 100px; }
-.progress-ring:before { inset: 8px; }
-.progress-ring strong { font: 700 22px "DM Sans", sans-serif; }
+.progress-ring { width: 120px; height: 120px; }
+.progress-ring:before { inset: 9px; }
+.progress-ring strong { font: 700 24px "DM Sans", sans-serif; }
 .progress-ring span, .completion-ring span { font-size: 10px; }
 .focus-copy strong { font-size: 15px; }
 .focus-copy span { color: #77736d; font-size: 12px; }
@@ -343,9 +340,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .stat-foot { padding-top: 11px; margin-top: 13px; color: #77736d; font-size: 12px; }
 .analytics-grid { gap: 18px; margin-bottom: 19px; }
 .analytics-chart-card, .completion-card, .progress-card { padding: 24px; }
-.analytics-chart { height: 235px; gap: 16px; padding: 20px 8px 0; }
-.analytics-chart .bar-pair { height: 175px; gap: 8px; }
-.analytics-chart .bar { width: min(29px, 39%); }
+.analytics-chart { height: 270px; gap: 16px; padding: 20px 8px 0; }
+.analytics-chart .bar-pair { height: 205px; gap: 6px; }
+.analytics-chart .bar { width: min(29px, 28%); }
+.analytics-chart-legend { margin-top: 0; }
 .completion-ring { width: 134px; height: 134px; }
 .completion-ring:before { inset: 11px; }
 .completion-ring strong { font: 700 27px "DM Sans", sans-serif; }
@@ -354,9 +352,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .progress-rows { gap: 30px; padding-top: 24px; }
 .progress-row>div:first-child { color: #615d57; font-size: 13px; }
 .progress-row strong { color: var(--purple-dark); font-size: 13px; }
-.bar-track { height: 10px; background: #e9e5dc; }
-.bar-track span { background: var(--purple); }
-.deadline-track span { background: #53877d; }
+.bar-track { height: 14px; background: #e9e5dc; }
+.bar-track span { background: linear-gradient(90deg, var(--purple), #d29a4a); }
+.deadline-track span { background: linear-gradient(90deg, #53877d, #79aa8f); }
 
 .documents-toolbar { margin: 6px 0 18px; }
 .doc-count { color: #37342f; font-size: 15px; }
@@ -494,9 +492,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .side-column { grid-template-columns: 1fr; gap: 15px; }
   .week-card { min-width: 0; }
   .today-card, .week-card, .focus-card, .deadlines-card { padding: 17px; }
-  .week-chart { height: 195px; gap: 6px; padding: 19px 0 2px; }
-  .bar-pair { height: 135px; gap: 4px; }
-  .bar { width: min(18px, 42%); border-radius: 5px 5px 1px 1px; }
+  .week-chart { height: 245px; gap: 4px; padding: 19px 0 2px; }
+  .bar-pair { height: 180px; gap: 2px; }
+  .bar { width: min(14px, 25%); border-radius: 5px 5px 1px 1px; }
   .day-name { font-size: 10px; }
   .chart-legend { gap: 11px; font-size: 10px; }
   .chart-total { font-size: 10px; }
@@ -522,9 +520,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .stat-foot { min-height: 36px; }
   .analytics-grid { grid-template-columns: 1fr; }
   .analytics-chart-card, .completion-card, .progress-card { padding: 17px; }
-  .analytics-chart { height: 200px; gap: 5px; padding: 16px 0 0; }
-  .analytics-chart .bar-pair { height: 145px; gap: 3px; }
-  .analytics-chart .bar { width: min(19px, 44%); }
+  .analytics-chart { height: 225px; gap: 5px; padding: 16px 0 0; }
+  .analytics-chart .bar-pair { height: 165px; gap: 2px; }
+  .analytics-chart .bar { width: min(13px, 25%); }
+  .analytics-chart-legend { gap: 9px; font-size: 10px; }
   .analytics-chart .day-name { font-size: 10px; }
   .completion-card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
   .completion-card .section-title, .completion-card>.muted { grid-column: 1/-1; }
