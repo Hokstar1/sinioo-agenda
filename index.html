@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8fa">
+  <meta name="theme-color" content="#ffffff">
   <title>Sinioo Agenda — Your work, in good order</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="design.css">
@@ -14,13 +14,12 @@
 </head>
 <body>
   <section class="launch-screen splash-screen" id="splash-screen" aria-label="Loading Sinioo Agenda">
-    <div class="splash-brand">
-      <span class="brand-mark" aria-hidden="true"><img src="https://www.sinioo.com/logo.png" alt=""></span>
-      <span class="brand-name">Sinioo</span>
-    </div>
-    <span class="splash-rule"></span>
-    <p>A little more in order.</p>
+    <h1 class="splash-title">SINIOO AGENDA</h1>
     <span class="splash-progress" aria-hidden="true"><span></span></span>
+    <div class="splash-from" aria-label="From Sinioo">
+      <img src="https://www.sinioo.com/logo.png" alt="">
+      <span>FROM SINIOO</span>
+    </div>
   </section>
 
   <main class="launch-screen welcome-screen" id="welcome-screen" hidden>
@@ -36,7 +35,7 @@
         <p class="eyebrow"><span class="eyebrow-dot"></span> SINIOO AGENDA</p>
         <h1>Make room for<br>what <em>matters.</em></h1>
         <p class="welcome-description">A thoughtful space for your plans, priorities and ideas. Bring a little more clarity to every day.</p>
-        <button class="button button-primary welcome-cta" id="welcome-continue" type="button">Enter your workspace <span aria-hidden="true">→</span></button>
+        <button class="button button-primary welcome-cta" id="welcome-continue" type="button">Create an account <span aria-hidden="true">→</span></button>
         <div class="welcome-features">
           <span><i class="feature-mark feature-agenda" aria-hidden="true"></i> Plan your day</span>
           <span><i class="feature-mark feature-analytics" aria-hidden="true"></i> See your progress</span>
@@ -62,7 +61,7 @@
         <div class="welcome-stamp" aria-hidden="true"><span>ONE THING</span><strong>at a time.</strong></div>
       </aside>
     </div>
-    <footer class="entry-footer"><span>Made for the Sinioo team</span><span>Thoughtful work, every day.</span></footer>
+    <footer class="entry-footer"><span>Thoughtful work, every day.</span></footer>
   </main>
 
   <main class="launch-screen auth-screen" id="auth-screen" hidden>
@@ -74,17 +73,18 @@
       <button class="entry-back" id="auth-back" type="button"><span aria-hidden="true">←</span> Back to welcome</button>
     </header>
     <section class="auth-panel" aria-labelledby="auth-title">
-      <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR SINIOO WORKSPACE</p>
-      <h1 id="auth-title">Welcome <em>in.</em></h1>
-      <p class="auth-description">Enter your work email to open your personal workspace.</p>
+      <p class="eyebrow"><span class="eyebrow-dot"></span> CREATE YOUR SINIOO WORKSPACE</p>
+      <h1 id="auth-title">Create your <em>account.</em></h1>
+      <p class="auth-description">Set up your personal workspace with your name and work email.</p>
       <form id="auth-form">
+        <label class="form-field full-field"><span>Your name</span><input id="auth-name" name="displayName" type="text" maxlength="40" autocomplete="name" required placeholder="Alex Morgan"></label>
         <label class="form-field full-field"><span>Work email</span><input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@sinioo.com"></label>
-        <button class="button button-primary auth-submit" type="submit">Continue to workspace <span aria-hidden="true">→</span></button>
+        <button class="button button-primary auth-submit" type="submit">Create an account <span aria-hidden="true">→</span></button>
       </form>
-      <div class="demo-auth-note"><span class="demo-note-icon" aria-hidden="true">i</span><p><strong>Demo access only.</strong> This screen does not verify identities or create an account. Your workspace is saved in this browser.</p></div>
+      <div class="demo-auth-note"><span class="demo-note-icon" aria-hidden="true">i</span><p><strong>Local demo only.</strong> Your profile is saved in this browser. This does not create an online account or verify your email.</p></div>
       <div class="auth-panel-footer"><span>Private to this browser</span><span class="auth-footer-mark">SINIOO AGENDA</span></div>
     </section>
-    <footer class="entry-footer"><span>Made for the Sinioo team</span><span>Thoughtful work, every day.</span></footer>
+    <footer class="entry-footer"><span>Thoughtful work, every day.</span></footer>
   </main>
 
   <div class="app-shell" id="app-shell" hidden>
@@ -97,6 +97,7 @@
       <nav class="main-nav" aria-label="Main navigation">
         <button class="nav-link active" data-view="dashboard"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span>Overview</button>
         <button class="nav-link" data-view="agenda"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M4 9.5h16M8 13h3M8 16h6"/></svg></span>Agenda board<span class="nav-count" id="nav-open-count">0</span></button>
+        <button class="nav-link" data-view="calendar"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M4 9.5h16M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01"/></svg></span>Calendar</button>
         <button class="nav-link" data-view="analytics"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M22 20V8"/><path d="M2 20.5h21"/></svg></span>Analytics</button>
         <button class="nav-link" data-view="documents"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l5 5v12H6z"/><path d="M14 3.5v5h5M9 13h7M9 16.5h7"/></svg></span>Documents</button>
         <button class="nav-link" data-view="settings"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1 1.7-1.7 2.9-2-.5a7.7 7.7 0 0 1-1.6.9l-.7 1.9h-3.4l-.7-1.9a7.7 7.7 0 0 1-1.6-.9l-2 .5-1.7-2.9 1-1.7a7.4 7.4 0 0 1 0-1.9l-1-1.7 1.7-2.9 2 .5a7.7 7.7 0 0 1 1.6-.9l.7-1.9h3.4l.7 1.9a7.7 7.7 0 0 1 1.6.9l2-.5 1.7 2.9-1 1.7a7.4 7.4 0 0 1 0 1.9Z"/></svg></span>Settings</button>
@@ -108,7 +109,7 @@
           <span>Keep your focus on what matters today.</span>
         </div>
         <div class="profile">
-          <div class="avatar" id="profile-avatar">S</div>
+          <div class="avatar" id="profile-avatar"><img id="sidebar-profile-photo" alt="" hidden><span id="profile-avatar-initial">S</span></div>
           <div class="profile-copy"><strong id="profile-name">Personal workspace</strong><span>Saved in this browser</span></div>
         </div>
       </div>
@@ -116,7 +117,8 @@
 
     <main class="main-area">
       <header class="topbar">
-        <button class="mobile-menu" id="mobile-menu" aria-label="Toggle navigation">☰</button>
+        <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="true"><span id="nav-control-icon" aria-hidden="true">☰</span></button>
+        <button class="back-button" id="back-button" type="button" aria-label="Go back to previous section" hidden>←</button>
         <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="current-section">Overview</strong></div>
         <div class="topbar-actions">
           <span class="today-label" id="today-label"></span>
@@ -126,18 +128,32 @@
       <div class="content">
         <section class="view active" id="view-dashboard">
           <div class="page-heading dashboard-heading">
-            <div><p class="eyebrow" id="greeting">YOUR DAY, AT A GLANCE</p><h1>Good morning<span class="heading-dot">.</span></h1><p class="subheading">A clear mind starts with a clear plan.</p></div>
+            <div><p class="eyebrow" id="greeting">YOUR DAY, AT A GLANCE</p><h1><span id="greeting-time">Good morning</span><span id="greeting-name"></span><span class="heading-dot">.</span></h1><p class="subheading">A clear mind starts with a clear plan.</p></div>
             <button class="button button-primary" data-action="new-agenda"><span>＋</span> New agenda</button>
+          </div>
+          <div class="stats-grid dashboard-stats" aria-label="Weekly productivity summary">
+            <article class="stat-card dashboard-stat-card dashboard-stat-week"><div class="stat-top"><span>This week</span><i class="stat-icon purple">▦</i></div><strong id="dashboard-stat-weekly">0</strong><small>Agendas scheduled</small></article>
+            <article class="stat-card dashboard-stat-card dashboard-stat-completed"><div class="stat-top"><span>Completed</span><i class="stat-icon green">✓</i></div><strong id="dashboard-stat-completed">0</strong><small>This week</small></article>
+            <article class="stat-card dashboard-stat-card dashboard-stat-pending"><div class="stat-top"><span>In progress</span><i class="stat-icon orange">◷</i></div><strong id="dashboard-stat-pending">0</strong><small>Open agendas</small></article>
+            <article class="stat-card dashboard-stat-card dashboard-stat-overdue"><div class="stat-top"><span>Overdue</span><i class="stat-icon red">!</i></div><strong id="dashboard-stat-overdue">0</strong><small>Need attention</small></article>
           </div>
           <div class="dashboard-grid">
             <div class="main-column">
               <article class="card today-card">
                 <div class="card-heading">
-                  <div><div class="section-title"><span class="heading-icon sun-icon">☼</span><h2>Today</h2></div><p class="muted" id="today-summary">Your schedule for today</p></div>
+                  <div><div class="section-title"><span class="heading-icon sun-icon">☼</span><h2>Today's focus</h2></div><p class="muted" id="today-summary">Your schedule for today</p></div>
                   <button class="text-button" data-view="agenda">View agenda <span>→</span></button>
                 </div>
                 <div class="today-list" id="today-list"></div>
                 <div class="empty-state compact-empty" id="today-empty" hidden><span class="empty-icon">☼</span><strong>A little room to breathe.</strong><p>No activities scheduled for today.</p><button class="text-button" data-action="new-agenda">Plan something →</button></div>
+              </article>
+              <article class="card week-card">
+                <div class="card-heading">
+                  <div><div class="section-title"><span class="heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M22 20V8"/><path d="M2 20.5h21"/></svg></span><h2>Weekly schedule</h2></div><p class="muted" id="week-range"></p></div>
+                  <button class="text-button" data-view="analytics">See analytics <span>→</span></button>
+                </div>
+                <div class="week-chart" id="week-chart" role="group" aria-label="Weekly agenda status by day"></div>
+                <div class="chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot in-progress-dot"></i>In progress</span><span><i class="legend-dot overdue-dot"></i>Overdue</span><span class="chart-total" id="week-total"></span></div>
               </article>
             </div>
             <div class="side-column">
@@ -154,14 +170,6 @@
               </article>
               <button class="quick-doc" data-action="new-document"><span class="doc-icon">▤</span><span><strong>Start a document</strong><small>Capture an idea or make a plan</small></span><b>↗</b></button>
             </div>
-            <article class="card week-card">
-              <div class="card-heading">
-                <div><div class="section-title"><span class="heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M22 20V8"/><path d="M2 20.5h21"/></svg></span><h2>This week</h2></div><p class="muted" id="week-range"></p></div>
-                <button class="text-button" data-view="analytics">See analytics <span>→</span></button>
-              </div>
-              <div class="week-chart" id="week-chart" role="group" aria-label="Weekly agenda status by day"></div>
-              <div class="chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot in-progress-dot"></i>In progress</span><span><i class="legend-dot overdue-dot"></i>Overdue</span><span class="chart-total" id="week-total"></span></div>
-            </article>
           </div>
         </section>
 
@@ -179,17 +187,75 @@
           <div class="empty-state large-empty" id="agenda-empty" hidden><span class="empty-icon">▦</span><strong>Your next great day starts here.</strong><p>Add an agenda to plan your schedule and keep important dates in view.</p><button class="button button-primary" data-action="new-agenda">＋ Create your first agenda</button></div>
         </section>
 
+        <section class="view" id="view-calendar">
+          <div class="page-heading">
+            <div><p class="eyebrow">YOUR MONTH, IN MOTION</p><h1>Calendar<span class="heading-dot">.</span></h1><p class="subheading">See your activities, priorities and deadlines at a glance.</p></div>
+          </div>
+          <div class="calendar-layout">
+            <section class="card calendar-card" aria-labelledby="calendar-title">
+              <div class="calendar-header">
+                <div><div class="section-title"><span class="heading-icon">▦</span><h2 id="calendar-title">Activity calendar</h2></div><p class="muted" id="calendar-selection-label">Select a date to view its activities and deadlines.</p></div>
+                <div class="calendar-controls">
+                  <button class="calendar-nav-button calendar-today" id="calendar-today" type="button">Today</button>
+                  <button class="calendar-nav-button" id="calendar-prev" type="button" aria-label="Previous month">‹</button>
+                  <h3 id="calendar-month-label"></h3>
+                  <button class="calendar-nav-button" id="calendar-next" type="button" aria-label="Next month">›</button>
+                  <button class="calendar-nav-button calendar-show-all" id="calendar-show-all" type="button" hidden>Show all</button>
+                </div>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+              <div class="calendar-grid" id="calendar-grid" role="group" aria-label="Activities and deadlines by date"></div>
+              <div class="calendar-legend" aria-label="Activity colors">
+                <span><i class="calendar-legend-dot calendar-event-normal"></i>Standard</span>
+                <span><i class="calendar-legend-dot calendar-event-high"></i>High priority / overdue</span>
+                <span><i class="calendar-legend-dot calendar-event-low"></i>Low priority</span>
+                <span><i class="calendar-legend-dot calendar-event-completed"></i>Completed</span>
+                <span><i class="calendar-legend-dot calendar-event-deadline"></i>Deadline</span>
+              </div>
+            </section>
+            <aside class="calendar-side-column">
+              <article class="card calendar-completion-card">
+                <div class="section-title"><span class="heading-icon">◉</span><h2>Task completion</h2></div>
+                <p class="muted" id="calendar-gauge-period">Scheduled or due this month</p>
+                <button class="calendar-gauge-button" id="calendar-gauge-expand" type="button" aria-controls="calendar-gauge-modal" aria-haspopup="dialog" aria-label="Expand monthly task completion gauge">
+                  <span class="calendar-gauge-ring" id="calendar-gauge-ring" style="--gauge-rate: 0%">
+                    <span class="calendar-gauge-center"><strong id="calendar-gauge-rate">0%</strong><span>complete</span></span>
+                  </span>
+                </button>
+                <div class="calendar-gauge-stats">
+                  <div><strong id="calendar-gauge-completed">0</strong><span>Completed</span></div>
+                  <div><strong id="calendar-gauge-pending">0</strong><span>Pending</span></div>
+                  <div><strong id="calendar-gauge-overdue">0</strong><span>Overdue</span></div>
+                </div>
+              </article>
+              <article class="card calendar-day-card">
+                <div class="card-heading"><div><div class="section-title"><span class="heading-icon sun-icon">☼</span><h2 id="calendar-day-heading">Today's focus</h2></div><p class="muted" id="calendar-day-caption"></p></div></div>
+                <div class="calendar-day-list" id="calendar-day-list"></div>
+                <button class="text-button" data-view="agenda">Open in agenda board <span>→</span></button>
+              </article>
+            </aside>
+          </div>
+        </section>
+
         <section class="view" id="view-analytics">
           <div class="page-heading">
             <div><p class="eyebrow">A MOMENT TO REFLECT</p><h1>Your progress<span class="heading-dot">.</span></h1><p class="subheading">Small wins add up. Here's how your week is taking shape.</p></div>
             <div class="week-chip"><span>▦</span><span id="analytics-week-range"></span></div>
           </div>
           <div class="stats-grid">
-            <article class="stat-card"><div class="stat-top"><span>Agendas created</span><i class="stat-icon purple">▦</i></div><strong id="stat-created">0</strong><small>This week</small><div class="stat-foot" id="stat-created-foot"></div></article>
-            <article class="stat-card"><div class="stat-top"><span>Activities completed</span><i class="stat-icon green">✓</i></div><strong id="stat-completed">0</strong><small>This week</small><div class="stat-foot">Every finished task is progress.</div></article>
-            <article class="stat-card"><div class="stat-top"><span>Still in progress</span><i class="stat-icon orange">◷</i></div><strong id="stat-pending">0</strong><small>Active agendas</small><div class="stat-foot">One thing at a time.</div></article>
-            <article class="stat-card"><div class="stat-top"><span>Overdue</span><i class="stat-icon red">!</i></div><strong id="stat-overdue">0</strong><small>Need a little attention</small><div class="stat-foot" id="stat-overdue-foot">You have it under control.</div></article>
+            <article class="stat-card analytics-stat-card" data-analytics-category="created" role="button" tabindex="0" aria-controls="analytics-drilldown" aria-expanded="false" aria-label="Show agendas created this week"><div class="stat-top"><span>Agendas created</span><i class="stat-icon purple">▦</i></div><strong id="stat-created">0</strong><small>This week</small><div class="stat-foot" id="stat-created-foot"></div><span class="stat-drilldown-hint">View agendas <span aria-hidden="true">→</span></span></article>
+            <article class="stat-card analytics-stat-card" data-analytics-category="completed" role="button" tabindex="0" aria-controls="analytics-drilldown" aria-expanded="false" aria-label="Show activities completed this week"><div class="stat-top"><span>Activities completed</span><i class="stat-icon green">✓</i></div><strong id="stat-completed">0</strong><small>This week</small><div class="stat-foot">Every finished task is progress.</div><span class="stat-drilldown-hint">View agendas <span aria-hidden="true">→</span></span></article>
+            <article class="stat-card analytics-stat-card" data-analytics-category="pending" role="button" tabindex="0" aria-controls="analytics-drilldown" aria-expanded="false" aria-label="Show agendas still in progress"><div class="stat-top"><span>Still in progress</span><i class="stat-icon orange">◷</i></div><strong id="stat-pending">0</strong><small>Active agendas</small><div class="stat-foot">One thing at a time.</div><span class="stat-drilldown-hint">View agendas <span aria-hidden="true">→</span></span></article>
+            <article class="stat-card analytics-stat-card" data-analytics-category="overdue" role="button" tabindex="0" aria-controls="analytics-drilldown" aria-expanded="false" aria-label="Show overdue agendas"><div class="stat-top"><span>Overdue</span><i class="stat-icon red">!</i></div><strong id="stat-overdue">0</strong><small>Need a little attention</small><div class="stat-foot" id="stat-overdue-foot">You have it under control.</div><span class="stat-drilldown-hint">View agendas <span aria-hidden="true">→</span></span></article>
           </div>
+          <section class="card analytics-drilldown" id="analytics-drilldown" aria-labelledby="analytics-drilldown-title" aria-live="polite" hidden>
+            <div class="analytics-drilldown-heading">
+              <div><p class="eyebrow">AGENDA DETAILS</p><h2 id="analytics-drilldown-title"></h2><p class="muted" id="analytics-drilldown-summary"></p></div>
+              <button class="icon-more" id="analytics-drilldown-close" type="button" aria-label="Close agenda details">×</button>
+            </div>
+            <div class="analytics-drilldown-list" id="analytics-drilldown-list"></div>
+            <div class="empty-inline" id="analytics-drilldown-empty" hidden>No agendas fall under this category right now.</div>
+          </section>
           <div class="analytics-grid">
             <article class="card analytics-chart-card"><div class="card-heading"><div><div class="section-title"><span class="heading-icon">▥</span><h2>Weekly activity</h2></div><p class="muted">Your agenda status by day</p></div></div><div class="analytics-chart" id="analytics-chart" role="group" aria-label="Weekly agenda status by day"></div><div class="chart-legend analytics-chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot in-progress-dot"></i>In progress</span><span><i class="legend-dot overdue-dot"></i>Overdue</span></div></article>
             <article class="card completion-card"><div class="section-title"><span class="heading-icon">◉</span><h2>Completion rate</h2></div><p class="muted">Your weekly follow-through</p><div class="completion-visual"><div class="completion-ring" id="completion-ring"><div><strong id="completion-rate">0%</strong><span>complete</span></div></div></div><div class="completion-detail"><span>Completed this week</span><strong id="completion-numbers">0 of 0 agendas</strong></div></article>
@@ -217,6 +283,17 @@
             <article class="card settings-card">
               <div class="settings-card-heading"><span class="settings-icon settings-icon-profile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><div><h2>Workspace profile</h2><p>Your name is saved only in this browser.</p></div></div>
               <form id="settings-form">
+                <div class="profile-photo-row">
+                  <div class="profile-photo-preview" id="profile-photo-preview" role="img" aria-label="Profile photo placeholder">
+                    <img id="profile-photo-image" alt="" hidden>
+                    <span id="profile-photo-initial">P</span>
+                  </div>
+                  <div class="profile-photo-controls">
+                    <label class="form-field photo-field"><span>Profile photo</span><input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                    <p class="photo-help">JPG, PNG, or WebP. Maximum 1 MB.</p>
+                    <button class="button button-outline remove-photo-button" id="remove-profile-photo" type="button" hidden>Remove photo</button>
+                  </div>
+                </div>
                 <label class="form-field full-field"><span>Display name</span><input id="settings-name" name="displayName" maxlength="40" required placeholder="Personal workspace"></label>
                 <p class="settings-status" id="settings-status" role="status" aria-live="polite"></p>
                 <button class="button button-primary" type="submit">Save profile</button>
@@ -225,10 +302,14 @@
             <article class="card settings-card">
               <div class="settings-card-heading"><span class="settings-icon settings-icon-appearance" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.2a2 2 0 0 0 1.3-3.5 1.8 1.8 0 0 1 1.2-3.2h1.1A3.7 3.7 0 0 0 20.5 10 8.5 8.5 0 0 0 12 3.5Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14" cy="7.5" r=".8"/></svg></span><div><h2>Appearance</h2><p>Choose an accent for charts and highlights.</p></div></div>
               <div class="theme-options" role="group" aria-label="Workspace accent">
-                <button class="theme-choice" type="button" data-theme-choice="sinioo"><span class="theme-swatch theme-swatch-sinioo"></span><span><strong>Sinioo</strong><small>Ink & amber</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+                <button class="theme-choice" type="button" data-theme-choice="sinioo"><span class="theme-swatch theme-swatch-sinioo"></span><span><strong>Sinioo</strong><small>Ink & navy</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
                 <button class="theme-choice" type="button" data-theme-choice="ocean"><span class="theme-swatch theme-swatch-ocean"></span><span><strong>Ocean</strong><small>Cool & clear</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
                 <button class="theme-choice" type="button" data-theme-choice="violet"><span class="theme-swatch theme-swatch-violet"></span><span><strong>Violet</strong><small>Bright & focused</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
               </div>
+              <label class="mode-setting" for="dark-mode-toggle">
+                <span><strong>Dark mode</strong><small>Use a deeper, low-light workspace.</small></span>
+                <input id="dark-mode-toggle" type="checkbox" role="switch">
+              </label>
             </article>
             <article class="card settings-card settings-data-card">
               <div class="settings-card-heading"><span class="settings-icon settings-icon-data" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 16h4"/></svg></span><div><h2>Your data</h2><p>Stored in this browser only</p></div></div>
@@ -242,7 +323,7 @@
           </div>
         </section>
       </div>
-      <footer class="footer"><span><span class="footer-mark">✳</span> A little more in order, every day.</span><span>Made for the Sinioo team</span></footer>
+      <footer class="footer"><span><span class="footer-mark">✳</span> A little more in order, every day.</span></footer>
     </main>
   </div>
 
@@ -275,6 +356,22 @@
         <div class="form-error" id="document-error" role="alert"></div>
         <div class="modal-actions document-actions"><span class="saved-status" id="saved-status">Saved in this browser</span><div><button type="button" class="button button-outline" data-close>Close</button><button type="button" class="button button-soft" id="export-pdf">↓ Export PDF</button><button type="submit" class="button button-primary" id="document-submit">Save document</button></div></div>
       </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="calendar-gauge-modal" hidden>
+    <section class="modal calendar-gauge-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-gauge-modal-title">
+      <div class="modal-header"><div><p class="eyebrow">MONTHLY OVERVIEW</p><h2 id="calendar-gauge-modal-title">Task completion</h2></div><button class="modal-close" data-close aria-label="Close dialog">×</button></div>
+      <p class="muted" id="calendar-gauge-modal-period"></p>
+      <div class="calendar-gauge-modal-visual">
+        <div class="calendar-gauge-ring calendar-gauge-ring-large" id="calendar-gauge-modal-ring" style="--gauge-rate: 0%">
+          <span class="calendar-gauge-center"><strong id="calendar-gauge-modal-rate">0%</strong><span>complete</span></span>
+        </div>
+      </div>
+      <div class="calendar-gauge-stats calendar-gauge-modal-stats">
+        <div><strong id="calendar-gauge-modal-completed">0</strong><span>Completed</span></div>
+        <div><strong id="calendar-gauge-modal-pending">0</strong><span>Pending</span></div>
+        <div><strong id="calendar-gauge-modal-overdue">0</strong><span>Overdue</span></div>
+      </div>
     </section>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

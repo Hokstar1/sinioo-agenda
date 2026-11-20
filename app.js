@@ -50,7 +50,9 @@
   const storageKey = "sinioo-agenda-v1";
   const preferencesKey = "sinioo-agenda-preferences-v1";
   const availableThemes = new Set(["sinioo", "ocean", "violet"]);
-  const defaultPreferences = { displayName: "Personal workspace", theme: "sinioo" };
+  const profilePhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const maxProfilePhotoBytes = 1024 * 1024;
+  const defaultPreferences = { displayName: "Personal workspace", theme: "sinioo", darkMode: false, profilePhoto: "" };
   const seedData = () => {
     const now = currentTime();
     return {
@@ -113,11 +115,46 @@
     const stored = window.localStorage.getItem(preferencesKey);
     if (!stored) return { ...defaultPreferences };
     const parsed = JSON.parse(stored);
-    if (!parsed || typeof parsed.displayName !== "string" || !availableThemes.has(parsed.theme)) {
+    if (
+      !parsed ||
+      typeof parsed.displayName !== "string" ||
+      !availableThemes.has(parsed.theme) ||
+      (parsed.darkMode !== undefined && typeof parsed.darkMode !== "boolean") ||
+      (parsed.profilePhoto !== undefined && typeof parsed.profilePhoto !== "string")
+    ) {
       throw new Error("Workspace settings are not valid.");
     }
-    return { displayName: parsed.displayName, theme: parsed.theme };
+    const profilePhoto = parsed.profilePhoto === undefined ? "" : parsed.profilePhoto;
+    if (profilePhoto && !/^data:image\/(?:jpeg|png|webp);base64,/.test(profilePhoto)) {
+      throw new Error("The saved profile photo is not valid.");
+    }
+    return {
+      displayName: parsed.displayName,
+      theme: parsed.theme,
+      darkMode: parsed.darkMode === true,
+      profilePhoto
+    };
   };
+  const readProfilePhoto = (file) => new Promise((resolve, reject) => {
+    if (!profilePhotoTypes.has(file.type)) {
+      reject(new Error("Choose a JPG, PNG, or WebP image."));
+      return;
+    }
+    if (file.size > maxProfilePhotoBytes) {
+      reject(new Error("Choose an image smaller than 1 MB."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("The selected photo could not be read."));
+        return;
+      }
+      resolve(reader.result);
+    });
+    reader.addEventListener("error", () => reject(reader.error || new Error("The selected photo could not be read.")));
+    reader.readAsDataURL(file);
+  });
   const savePreferences = () => {
     window.localStorage.setItem(preferencesKey, JSON.stringify(preferences));
   };
@@ -163,26 +200,65 @@
 
   const navButtons = [...document.querySelectorAll(".nav-link")];
   const views = [...document.querySelectorAll(".view")];
+  let currentViewName = "dashboard";
+  const viewHistory = [];
   const renderAll = () => {
     renderDashboard();
     renderAgenda();
     renderAnalytics();
     renderDocuments();
   };
-  const showView = (name) => {
+  document.querySelectorAll(".brand-mark img, .splash-from img").forEach((image) => {
+    const showFallback = () => image.parentElement.classList.add("logo-unavailable");
+    image.addEventListener("error", showFallback, { once: true });
+    if (image.complete && image.naturalWidth === 0) showFallback();
+  });
+  const showView = (name, { recordHistory = true } = {}) => {
     const viewName = document.querySelector(`#view-${name}`) ? name : "dashboard";
+    if (viewName !== currentViewName && recordHistory) {
+      viewHistory.push(currentViewName);
+      if (viewHistory.length > 20) viewHistory.shift();
+    }
+    currentViewName = viewName;
     views.forEach((view) => view.classList.toggle("active", view.id === `view-${viewName}`));
     navButtons.forEach((button) => button.classList.toggle("active", button.dataset.view === viewName));
-    const label = { dashboard: "Overview", agenda: "Agenda board", analytics: "Analytics", documents: "Documents", settings: "Settings" }[viewName];
+    const label = { dashboard: "Overview", agenda: "Agenda board", calendar: "Calendar", analytics: "Analytics", documents: "Documents", settings: "Settings" }[viewName];
     document.querySelector("#current-section").textContent = label;
-    document.querySelector("#sidebar").classList.remove("open");
+    const appShell = document.querySelector("#app-shell");
+    const sidebar = document.querySelector("#sidebar");
+    const navigationControl = document.querySelector("#mobile-menu");
+    const desktop = window.matchMedia("(min-width: 821px)").matches;
+    const sidebarOpen = desktop ? !appShell.classList.contains("sidebar-collapsed") : sidebar.classList.contains("open");
+    document.querySelector("#back-button").hidden = viewName === "dashboard";
+    navigationControl.setAttribute("aria-expanded", String(sidebarOpen));
+    appShell.classList.toggle("sidebar-menu-open", !desktop && sidebar.classList.contains("open"));
     document.querySelector(".content").scrollTo({ top: 0, behavior: "smooth" });
   };
   const applyPreferences = () => {
     document.documentElement.dataset.theme = preferences.theme;
+    document.documentElement.dataset.mode = preferences.darkMode ? "dark" : "light";
+    document.querySelector('meta[name="theme-color"]').content = preferences.darkMode ? "#101a29" : "#ffffff";
     document.querySelector("#settings-name").value = preferences.displayName;
     document.querySelector("#profile-name").textContent = preferences.displayName;
-    document.querySelector("#profile-avatar").textContent = preferences.displayName.trim().charAt(0).toUpperCase() || "S";
+    document.querySelector("#greeting-name").textContent = preferences.displayName === "Personal workspace" ? "" : `, ${preferences.displayName}`;
+    const initial = preferences.displayName.trim().charAt(0).toUpperCase() || "S";
+    const profilePhoto = preferences.profilePhoto;
+    const sidebarPhoto = document.querySelector("#sidebar-profile-photo");
+    const sidebarInitial = document.querySelector("#profile-avatar-initial");
+    const settingsPhoto = document.querySelector("#profile-photo-image");
+    const settingsInitial = document.querySelector("#profile-photo-initial");
+    [sidebarPhoto, settingsPhoto].forEach((image) => {
+      image.hidden = !profilePhoto;
+      if (profilePhoto) image.src = profilePhoto;
+      else image.removeAttribute("src");
+    });
+    sidebarInitial.textContent = initial;
+    sidebarInitial.hidden = Boolean(profilePhoto);
+    settingsInitial.textContent = initial;
+    settingsInitial.hidden = Boolean(profilePhoto);
+    document.querySelector("#profile-photo-preview").setAttribute("aria-label", profilePhoto ? "Profile photo" : `Profile photo placeholder for ${preferences.displayName}`);
+    document.querySelector("#remove-profile-photo").hidden = !profilePhoto;
+    document.querySelector("#dark-mode-toggle").checked = preferences.darkMode;
     document.querySelectorAll("[data-theme-choice]").forEach((button) => {
       const selected = button.dataset.themeChoice === preferences.theme;
       button.classList.toggle("selected", selected);
@@ -209,6 +285,55 @@
       document.querySelector("#settings-status").textContent = `Could not save your profile: ${error.message}`;
     }
   });
+  const profilePhotoInput = document.querySelector("#profile-photo-input");
+  profilePhotoInput.addEventListener("change", async () => {
+    const file = profilePhotoInput.files[0];
+    if (!file) return;
+    const status = document.querySelector("#settings-status");
+    const previousPhoto = preferences.profilePhoto;
+    try {
+      preferences.profilePhoto = await readProfilePhoto(file);
+      try {
+        savePreferences();
+      } catch (error) {
+        preferences.profilePhoto = previousPhoto;
+        applyPreferences();
+        throw error;
+      }
+      applyPreferences();
+      status.textContent = "Profile photo saved in this browser.";
+    } catch (error) {
+      status.textContent = `Could not save your profile photo: ${error.message}`;
+    } finally {
+      profilePhotoInput.value = "";
+    }
+  });
+  document.querySelector("#remove-profile-photo").addEventListener("click", () => {
+    const previousPhoto = preferences.profilePhoto;
+    preferences.profilePhoto = "";
+    try {
+      savePreferences();
+      applyPreferences();
+      document.querySelector("#settings-status").textContent = "Profile photo removed.";
+    } catch (error) {
+      preferences.profilePhoto = previousPhoto;
+      applyPreferences();
+      document.querySelector("#settings-status").textContent = `Could not remove your profile photo: ${error.message}`;
+    }
+  });
+  document.querySelector("#dark-mode-toggle").addEventListener("change", (event) => {
+    const previousMode = preferences.darkMode;
+    preferences.darkMode = event.currentTarget.checked;
+    try {
+      savePreferences();
+      applyPreferences();
+      document.querySelector("#settings-status").textContent = `Dark mode ${preferences.darkMode ? "enabled" : "disabled"}.`;
+    } catch (error) {
+      preferences.darkMode = previousMode;
+      applyPreferences();
+      document.querySelector("#settings-status").textContent = `Could not save dark mode: ${error.message}`;
+    }
+  });
   document.querySelectorAll("[data-theme-choice]").forEach((button) => {
     button.addEventListener("click", () => {
       const nextTheme = button.dataset.themeChoice;
@@ -227,20 +352,22 @@
   const openModal = (id) => {
     const modal = document.querySelector(`#${id}`);
     modal.hidden = false;
-    const firstInput = modal.querySelector("input:not([type=hidden]), [contenteditable=true]");
-    setTimeout(() => firstInput?.focus(), 30);
+    const firstFocusable = modal.querySelector("input:not([type=hidden]), [contenteditable=true], button:not([disabled])");
+    setTimeout(() => firstFocusable?.focus(), 30);
   };
   const closeModal = (modal) => {
     modal.hidden = true;
-    document.querySelector("#preview-toggle")?.classList.remove("active");
-    document.querySelector("#document-editor").hidden = false;
-    document.querySelector("#document-preview").hidden = true;
+    if (modal.id === "document-modal") {
+      document.querySelector("#preview-toggle")?.classList.remove("active");
+      document.querySelector("#document-editor").hidden = false;
+      document.querySelector("#document-preview").hidden = true;
+    }
   };
 
   const renderDashboard = () => {
     const hour = new Date().getHours();
     document.querySelector("#greeting").textContent = hour < 12 ? "YOUR DAY, AT A GLANCE" : hour < 18 ? "A MOMENT FOR YOURSELF" : "WINDING DOWN FOR TODAY";
-    document.querySelector(".dashboard-heading h1").innerHTML = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}<span class="heading-dot">.</span>`;
+    document.querySelector("#greeting-time").textContent = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
     document.querySelector("#today-label").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     const todayItems = state.agendas.filter((item) => item.date === dateKey(today)).sort(sortByDate);
     document.querySelector("#today-summary").textContent = todayItems.length ? `${todayItems.length} ${todayItems.length === 1 ? "activity" : "activities"} on your schedule` : "Your schedule for today";
@@ -253,6 +380,8 @@
     document.querySelector("#today-empty").hidden = todayItems.length > 0;
     const openCount = state.agendas.filter((item) => item.status !== "completed").length;
     document.querySelector("#nav-open-count").textContent = openCount;
+    document.querySelector("#dashboard-stat-pending").textContent = openCount;
+    document.querySelector("#dashboard-stat-overdue").textContent = state.agendas.filter((item) => item.status !== "completed" && isOverdue(item)).length;
     const upcoming = state.agendas.filter((item) => item.status !== "completed")
       .map((item) => ({ ...item, dueDate: item.deadline || item.date }))
       .filter((item) => item.dueDate >= dateKey(today) && daysUntil(item.dueDate) <= 14)
@@ -264,6 +393,8 @@
     document.querySelector("#upcoming-empty").hidden = upcoming.length > 0;
     const weekly = state.agendas.filter((item) => dateInWeek(item.date));
     const completed = weekly.filter((item) => item.status === "completed").length;
+    document.querySelector("#dashboard-stat-weekly").textContent = weekly.length;
+    document.querySelector("#dashboard-stat-completed").textContent = completed;
     const rate = weekly.length ? Math.round(completed / weekly.length * 100) : 0;
     document.querySelector("#focus-percent").textContent = `${rate}%`;
     document.querySelector("#focus-count").textContent = `${completed} of ${weekly.length}`;
@@ -289,10 +420,107 @@
   };
 
   let agendaPeriod = "all";
+  let agendaSelectedDate = "";
+  let calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const renderCalendar = () => {
+    const firstOfMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+    const mondayOffset = (firstOfMonth.getDay() + 6) % 7;
+    const calendarCellCount = (mondayOffset + new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate()) > 35 ? 42 : 35;
+    const eventsByDate = new Map();
+    const addCalendarEvent = (date, item, kind) => {
+      if (!date) return;
+      const events = eventsByDate.get(date) || [];
+      events.push({ item, kind });
+      eventsByDate.set(date, events);
+    };
+    state.agendas.forEach((item) => {
+      addCalendarEvent(item.date, item, "activity");
+      if (item.deadline && item.deadline !== item.date) addCalendarEvent(item.deadline, item, "deadline");
+    });
+    const colorClass = ({ item, kind }) => {
+      if (item.status === "completed") return "calendar-event-completed";
+      if (isOverdue(item)) return "calendar-event-overdue";
+      if (kind === "deadline") return "calendar-event-deadline";
+      if (item.priority === "high") return "calendar-event-high";
+      if (item.priority === "low") return "calendar-event-low";
+      return "calendar-event-normal";
+    };
+    document.querySelector("#calendar-month-label").textContent = calendarMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    document.querySelector("#calendar-grid").innerHTML = Array.from({ length: calendarCellCount }, (_, index) => {
+      const date = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1 - mondayOffset + index);
+      const key = dateKey(date);
+      const events = eventsByDate.get(key) || [];
+      const visibleEvents = events.slice(0, 2);
+      const selected = key === agendaSelectedDate;
+      const fullDate = date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      const eventDescription = events.map(({ item, kind }) => `${kind === "deadline" ? "Deadline" : "Activity"}: ${item.title}`).join("; ");
+      const classes = ["calendar-day"];
+      if (date.getMonth() !== calendarMonth.getMonth()) classes.push("outside-month");
+      if (key === dateKey(today)) classes.push("today");
+      if (selected) classes.push("selected");
+      return `<button class="${classes.join(" ")}" type="button" data-calendar-date="${key}" aria-label="${escapeHtml(fullDate)}. ${escapeHtml(eventDescription || "No scheduled activities or deadlines")}" aria-pressed="${selected}"${key === dateKey(today) ? ' aria-current="date"' : ""}>
+        <span class="calendar-day-number">${date.getDate()}</span>
+        <span class="calendar-events">${visibleEvents.map((entry) => {
+          const label = entry.kind === "deadline" ? `Due: ${entry.item.title}` : entry.item.title;
+          return `<span class="calendar-event ${colorClass(entry)}" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`;
+        }).join("")}${events.length > visibleEvents.length ? `<span class="calendar-more">+${events.length - visibleEvents.length} more</span>` : ""}</span>
+      </button>`;
+    }).join("");
+    const selectedEvents = agendaSelectedDate ? eventsByDate.get(agendaSelectedDate) || [] : [];
+    document.querySelector("#calendar-selection-label").textContent = agendaSelectedDate
+      ? `${selectedEvents.length} ${selectedEvents.length === 1 ? "activity or deadline" : "activities or deadlines"} for ${formatDate(agendaSelectedDate, { weekday: "long", month: "short", day: "numeric" })}.`
+      : "Select a date to view its activities and deadlines.";
+    document.querySelector("#calendar-show-all").hidden = !agendaSelectedDate;
+
+    const focusDate = agendaSelectedDate || dateKey(today);
+    const focusEvents = (eventsByDate.get(focusDate) || []).slice().sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === "activity" ? -1 : 1;
+      return (a.item.time || "").localeCompare(b.item.time || "");
+    });
+    document.querySelector("#calendar-day-heading").textContent = agendaSelectedDate ? "Selected day" : "Today's focus";
+    document.querySelector("#calendar-day-caption").textContent = formatDate(focusDate, { weekday: "long", month: "long", day: "numeric" });
+    document.querySelector("#calendar-day-list").innerHTML = focusEvents.length
+      ? focusEvents.map(({ item, kind }) => {
+        const detail = kind === "deadline" ? "Deadline" : displayTime(item.time);
+        return `<div class="calendar-day-item"><i class="calendar-day-item-dot ${colorClass({ item, kind })}" aria-hidden="true"></i><span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(detail)}</small></span></div>`;
+      }).join("")
+      : '<div class="calendar-day-empty">Nothing planned for this day.</div>';
+
+    const isInCalendarMonth = (key) => {
+      if (!key) return false;
+      const date = dateFromKey(key);
+      return date.getFullYear() === calendarMonth.getFullYear() && date.getMonth() === calendarMonth.getMonth();
+    };
+    const monthAgendas = state.agendas.filter((item) => isInCalendarMonth(item.date) || isInCalendarMonth(item.deadline));
+    const completedCount = monthAgendas.filter((item) => item.status === "completed").length;
+    const pendingCount = monthAgendas.length - completedCount;
+    const overdueCount = monthAgendas.filter((item) => isOverdue(item)).length;
+    const completionRate = monthAgendas.length ? Math.round(completedCount / monthAgendas.length * 100) : 0;
+    const monthLabel = calendarMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const periodText = `Activities scheduled or due in ${monthLabel}`;
+    document.querySelector("#calendar-gauge-period").textContent = periodText;
+    document.querySelector("#calendar-gauge-modal-period").textContent = periodText;
+    document.querySelector("#calendar-gauge-expand").setAttribute(
+      "aria-label",
+      `Expand task completion gauge: ${completionRate}% complete, ${completedCount} completed, ${pendingCount} pending, ${overdueCount} overdue`
+    );
+    ["#calendar-gauge-ring", "#calendar-gauge-modal-ring"].forEach((selector) => {
+      document.querySelector(selector).style.setProperty("--gauge-rate", `${completionRate}%`);
+    });
+    document.querySelector("#calendar-gauge-rate").textContent = `${completionRate}%`;
+    document.querySelector("#calendar-gauge-modal-rate").textContent = `${completionRate}%`;
+    document.querySelector("#calendar-gauge-completed").textContent = completedCount;
+    document.querySelector("#calendar-gauge-modal-completed").textContent = completedCount;
+    document.querySelector("#calendar-gauge-pending").textContent = pendingCount;
+    document.querySelector("#calendar-gauge-modal-pending").textContent = pendingCount;
+    document.querySelector("#calendar-gauge-overdue").textContent = overdueCount;
+    document.querySelector("#calendar-gauge-modal-overdue").textContent = overdueCount;
+  };
   const renderAgenda = () => {
     const query = document.querySelector("#agenda-search").value.trim().toLowerCase();
     const filter = document.querySelector("#agenda-filter").value;
     const matchesPeriod = (item) => {
+      if (agendaPeriod === "date") return item.date === agendaSelectedDate || item.deadline === agendaSelectedDate;
       if (agendaPeriod === "day") return item.date === dateKey(today);
       if (agendaPeriod === "week") return dateInWeek(item.date);
       if (agendaPeriod === "month") {
@@ -307,7 +535,11 @@
       return matchesSearch && matchesStatus && matchesPeriod(item);
     }).sort(sortByDate);
     const labels = { all: "All agendas", day: "Today's agendas", week: "This week's agendas", month: "This month's agendas" };
-    document.querySelector("#agenda-date-label").textContent = `${labels[agendaPeriod]} · ${items.length}`;
+    const periodLabel = agendaPeriod === "date"
+      ? `Scheduled or due on ${formatDate(agendaSelectedDate, { weekday: "short", month: "short", day: "numeric" })}`
+      : labels[agendaPeriod];
+    document.querySelector("#agenda-date-label").textContent = `${periodLabel} · ${items.length}`;
+    document.querySelectorAll(".view-tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.period === agendaPeriod));
     document.querySelector("#agenda-list").innerHTML = items.map((item) => `
       <article class="agenda-row ${item.status === "completed" ? "is-completed" : ""} ${isOverdue(item) ? "overdue-row" : ""}">
         <button class="agenda-check" data-complete="${escapeHtml(item.id)}" aria-label="${item.status === "completed" ? "Mark as in progress" : "Mark as completed"}" title="${item.status === "completed" ? "Mark in progress" : "Mark complete"}"><span>${item.status === "completed" ? "✓" : ""}</span></button>
@@ -319,6 +551,42 @@
     document.querySelector("#agenda-empty").hidden = items.length > 0;
     document.querySelector("#agenda-empty").querySelector("strong").textContent = state.agendas.length ? "No agendas match this view." : "Your next great day starts here.";
     document.querySelector("#agenda-empty").querySelector("p").textContent = state.agendas.length ? "Try changing the filters or searching for something else." : "Add an agenda to plan your schedule and keep important dates in view.";
+    renderCalendar();
+  };
+
+  let selectedAnalyticsCategory = "";
+  let analyticsCategories = { created: [], completed: [], pending: [], overdue: [] };
+  const analyticsCategoryLabels = {
+    created: "Agendas created this week",
+    completed: "Activities completed this week",
+    pending: "Still in progress",
+    overdue: "Overdue agendas"
+  };
+  const renderAnalyticsDrilldown = () => {
+    const panel = document.querySelector("#analytics-drilldown");
+    const items = analyticsCategories[selectedAnalyticsCategory] || [];
+    document.querySelectorAll("[data-analytics-category]").forEach((card) => {
+      const selected = card.dataset.analyticsCategory === selectedAnalyticsCategory;
+      card.classList.toggle("is-selected", selected);
+      card.setAttribute("aria-expanded", String(selected));
+    });
+    panel.hidden = !selectedAnalyticsCategory;
+    if (!selectedAnalyticsCategory) return;
+
+    document.querySelector("#analytics-drilldown-title").textContent = analyticsCategoryLabels[selectedAnalyticsCategory];
+    document.querySelector("#analytics-drilldown-summary").textContent = `${items.length} ${items.length === 1 ? "agenda" : "agendas"} in this category.`;
+    document.querySelector("#analytics-drilldown-list").innerHTML = items.slice().sort(sortByDate).map((item) => {
+      const status = item.status === "completed" ? "completed" : isOverdue(item) ? "overdue" : "pending";
+      const statusLabel = status === "completed" ? "Completed" : status === "overdue" ? "Overdue" : "In progress";
+      const scheduled = `${formatDate(item.date, { weekday: "short", month: "short", day: "numeric" })} · ${displayTime(item.time)}`;
+      const deadline = item.deadline ? ` · Due ${formatDate(item.deadline)}` : "";
+      return `<article class="analytics-agenda-item">
+        <div class="analytics-agenda-copy"><strong>${escapeHtml(item.title)}</strong>${item.description ? `<p>${escapeHtml(item.description)}</p>` : ""}<small>${escapeHtml(scheduled + deadline)}</small></div>
+        <span class="priority-label priority-${escapeHtml(item.priority)}">${escapeHtml(item.priority)}</span>
+        <span class="analytics-agenda-status analytics-agenda-status-${status}">${statusLabel}</span>
+      </article>`;
+    }).join("");
+    document.querySelector("#analytics-drilldown-empty").hidden = items.length > 0;
   };
 
   const renderAnalytics = () => {
@@ -329,6 +597,7 @@
     const completed = weekly.filter((item) => item.status === "completed");
     const pending = state.agendas.filter((item) => item.status !== "completed");
     const overdue = pending.filter(isOverdue);
+    analyticsCategories = { created, completed, pending, overdue };
     const rate = weekly.length ? Math.round(completed.length / weekly.length * 100) : 0;
     document.querySelector("#analytics-week-range").textContent = `${formatDate(dateKey(start), { month: "short", day: "numeric" })} – ${formatDate(dateKey(end), { month: "short", day: "numeric" })}`;
     document.querySelector("#stat-created").textContent = created.length;
@@ -364,6 +633,7 @@
           <span class="bar overdue" role="img" aria-label="${counts.overdue} overdue" title="${counts.overdue} overdue" style="height:${barHeight(counts.overdue)}px"></span>
         </div><span class="day-name">${dayName(date)}</span>
       </div>`).join("");
+    renderAnalyticsDrilldown();
   };
 
   const renderDocuments = () => {
@@ -589,6 +859,18 @@
   document.addEventListener("click", (event) => {
     const viewButton = event.target.closest("[data-view]");
     if (viewButton) { showView(viewButton.dataset.view); return; }
+    const analyticsCard = event.target.closest("[data-analytics-category]");
+    if (analyticsCard) {
+      const category = analyticsCard.dataset.analyticsCategory;
+      selectedAnalyticsCategory = selectedAnalyticsCategory === category ? "" : category;
+      renderAnalyticsDrilldown();
+      return;
+    }
+    if (event.target.closest("#analytics-drilldown-close")) {
+      selectedAnalyticsCategory = "";
+      renderAnalyticsDrilldown();
+      return;
+    }
     const action = event.target.closest("[data-action]");
     if (action?.dataset.action === "new-agenda") {
       resetAgendaForm();
@@ -637,6 +919,12 @@
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") document.querySelectorAll(".modal-backdrop:not([hidden])").forEach(closeModal);
+    const analyticsCard = event.target.closest?.("[data-analytics-category]");
+    if (analyticsCard && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      analyticsCard.click();
+      return;
+    }
     const card = event.target.closest?.("[data-open-document]");
     if (card && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
@@ -644,14 +932,73 @@
     }
   });
   navButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
-  document.querySelector("#mobile-menu").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
+  document.querySelector("#mobile-menu").addEventListener("click", () => {
+    const navigationControl = document.querySelector("#mobile-menu");
+    const sidebar = document.querySelector("#sidebar");
+    const appShell = document.querySelector("#app-shell");
+    if (window.matchMedia("(min-width: 821px)").matches) {
+      sidebar.classList.remove("open");
+      appShell.classList.remove("sidebar-menu-open");
+      const collapsed = appShell.classList.toggle("sidebar-collapsed");
+      navigationControl.setAttribute("aria-expanded", String(!collapsed));
+    } else {
+      appShell.classList.remove("sidebar-collapsed");
+      const open = sidebar.classList.toggle("open");
+      appShell.classList.toggle("sidebar-menu-open", open);
+      navigationControl.setAttribute("aria-expanded", String(open));
+    }
+  });
+  window.addEventListener("resize", () => {
+    const appShell = document.querySelector("#app-shell");
+    const sidebar = document.querySelector("#sidebar");
+    const desktop = window.matchMedia("(min-width: 821px)").matches;
+    appShell.classList.toggle("sidebar-menu-open", !desktop && sidebar.classList.contains("open"));
+    document.querySelector("#mobile-menu").setAttribute(
+      "aria-expanded",
+      String(desktop ? !appShell.classList.contains("sidebar-collapsed") : sidebar.classList.contains("open"))
+    );
+  });
+  document.querySelector("#back-button").addEventListener("click", () => {
+    showView(viewHistory.pop() || "dashboard", { recordHistory: false });
+  });
+  document.querySelector("#calendar-gauge-expand").addEventListener("click", () => openModal("calendar-gauge-modal"));
   document.querySelector("#agenda-search").addEventListener("input", renderAgenda);
   document.querySelector("#agenda-filter").addEventListener("change", renderAgenda);
   document.querySelectorAll(".view-tab").forEach((button) => button.addEventListener("click", () => {
     agendaPeriod = button.dataset.period;
-    document.querySelectorAll(".view-tab").forEach((tab) => tab.classList.toggle("active", tab === button));
+    agendaSelectedDate = "";
     renderAgenda();
   }));
+  const changeCalendarMonth = (offset) => {
+    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + offset, 1);
+    if (agendaPeriod === "date") {
+      agendaPeriod = "all";
+      agendaSelectedDate = "";
+    }
+    renderAgenda();
+  };
+  document.querySelector("#calendar-prev").addEventListener("click", () => changeCalendarMonth(-1));
+  document.querySelector("#calendar-next").addEventListener("click", () => changeCalendarMonth(1));
+  document.querySelector("#calendar-today").addEventListener("click", () => {
+    calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    agendaSelectedDate = dateKey(today);
+    agendaPeriod = "date";
+    renderAgenda();
+  });
+  document.querySelector("#calendar-show-all").addEventListener("click", () => {
+    agendaSelectedDate = "";
+    agendaPeriod = "all";
+    renderAgenda();
+  });
+  document.querySelector("#calendar-grid").addEventListener("click", (event) => {
+    const dateButton = event.target.closest("[data-calendar-date]");
+    if (!dateButton) return;
+    agendaSelectedDate = dateButton.dataset.calendarDate;
+    const selectedDate = dateFromKey(agendaSelectedDate);
+    calendarMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    agendaPeriod = "date";
+    renderAgenda();
+  });
   document.querySelector("#document-search").addEventListener("input", renderDocuments);
   document.querySelectorAll(".modal-backdrop").forEach((modal) => modal.addEventListener("click", (event) => {
     if (event.target === modal) closeModal(modal);
@@ -671,15 +1018,31 @@
   document.querySelector("#auth-back").addEventListener("click", () => showEntryScreen("welcome"));
   document.querySelector("#auth-form").addEventListener("submit", (event) => {
     event.preventDefault();
+    const displayName = event.currentTarget.elements.displayName.value.trim();
+    if (!displayName) {
+      notify("Please enter your name.");
+      return;
+    }
+    const previousName = preferences.displayName;
+    preferences.displayName = displayName;
+    try {
+      savePreferences();
+      applyPreferences();
+    } catch (error) {
+      preferences.displayName = previousName;
+      applyPreferences();
+      notify(`Could not create your local profile: ${error.message}`);
+      return;
+    }
     showEntryScreen("workspace");
     renderAll();
     showView("dashboard");
-    notify("Welcome to the local demo workspace.");
+    notify("Your local workspace is ready.");
   });
   document.querySelector("#return-to-welcome").addEventListener("click", () => showEntryScreen("welcome"));
   renderAll();
   applyPreferences();
   showView("dashboard");
   showEntryScreen("splash");
-  window.setTimeout(() => showEntryScreen("welcome"), 900);
+  window.setTimeout(() => showEntryScreen("auth"), 900);
 })();
