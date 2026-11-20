@@ -32,7 +32,7 @@
   --orange: #bb7840;
 }
 
-html { min-width: 320px; background: var(--canvas); }
+html { min-width: 280px; background: var(--canvas); }
 body { overflow: hidden; color: var(--ink); background: var(--canvas); font-size: 15px; }
 button, input, textarea, select { font-family: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
@@ -480,13 +480,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .breadcrumb strong { font-size: 12px; }
   .topbar-actions { margin-left: auto; gap: 8px; }
   .today-label { display: none; }
-  .page-heading { align-items: flex-start; margin-bottom: 22px; }
+  .page-heading { flex-direction: column; align-items: flex-start; margin-bottom: 22px; }
+  .page-heading>div { width: 100%; min-width: 0; }
   .page-heading h1 { font-size: 2.55rem; }
   .subheading { max-width: 330px; font-size: 13px; }
-  .page-heading .button { align-self: flex-end; min-height: 39px; padding: 0 13px; font-size: 11px; }
-  .dashboard-heading { align-items: flex-end; }
-  .dashboard-heading>div { min-width: 0; }
-  .dashboard-heading .subheading { max-width: 220px; }
+  .page-heading .button { align-self: flex-start; min-height: 39px; padding: 0 13px; font-size: 11px; }
+  .dashboard-heading { align-items: flex-start; }
+  .dashboard-heading h1 { font-size: clamp(2rem, 10vw, 2.55rem); }
+  .dashboard-heading .subheading { max-width: 100%; }
   .dashboard-grid { grid-template-columns: 1fr; gap: 15px; }
   .main-column, .side-column, .week-card { grid-column: 1; }
   .side-column { grid-template-columns: 1fr; gap: 15px; }
@@ -545,11 +546,30 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .modal-backdrop { padding: 11px; }
   .modal { max-height: 95dvh; padding: 18px; }
   .form-row { grid-template-columns: 1fr; gap: 11px; }
+  .editor-toolbar { flex-wrap: wrap; }
   .document-modal { padding: 16px; }
   .document-actions { align-items: flex-start; flex-direction: column; }
   .document-actions>div { width: 100%; }
   .document-actions .button { flex: 1; padding: 0 8px; font-size: 11px; }
   .editor-wrap, .document-editor, .document-preview { min-height: 220px; }
+  .week-chip { align-self: flex-start; }
+}
+
+@media (max-width: 360px) {
+  .welcome-screen, .auth-screen { padding: 0 16px; }
+  .welcome-copy h1 { font-size: clamp(2.5rem, 12vw, 3rem); }
+  .welcome-description { font-size: 14px; }
+  .welcome-art { padding: 16px 14px; }
+  .preview-chart { gap: 4px; padding: 0 4px; }
+  .preview-weekdays { gap: 3px; font-size: 6px; }
+  .entry-footer { gap: 8px; font-size: 8px; }
+  .entry-footer>span:last-child { text-align: right; }
+  .auth-panel { padding: 24px 15px; }
+  .auth-panel h1 { font-size: clamp(2.25rem, 10.5vw, 2.75rem); }
+  .auth-submit { padding: 0 10px; font-size: 12px; white-space: normal; }
+  .document-actions>div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .document-actions .button { width: 100%; min-width: 0; padding: 0 5px; white-space: normal; }
+  .document-actions .button:last-child { grid-column: 1 / -1; }
 }
 
 @media print {
