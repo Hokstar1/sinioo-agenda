@@ -651,23 +651,27 @@
     authScreen.hidden = false;
     emailForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (window.location.protocol !== "http:" && window.location.protocol !== "https:") {
+        setAuthMessage("Email sign-in requires the app to be served over HTTP. Run `py -m http.server 8000` and open http://localhost:8000.", true);
+        return;
+      }
       const email = emailInput.value.trim().toLowerCase();
       const button = document.querySelector("#send-code");
       button.disabled = true;
-      setAuthMessage("Sending your verification code…");
+      setAuthMessage("Sending your sign-in email…");
       try {
         const { error } = await supabaseClient.auth.signInWithOtp({
           email,
-          options: { shouldCreateUser: false }
+          options: { shouldCreateUser: false, emailRedirectTo: window.location.origin }
         });
         if (error) throw error;
         emailInput.value = email;
         emailForm.hidden = true;
         codeForm.hidden = false;
         codeInput.focus();
-        setAuthMessage(`A verification code has been sent to ${email}.`);
+        setAuthMessage(`If this address is invited, check ${email} for a sign-in link or verification code. Follow the link in the email, or enter its six-digit code here. If no email arrives, ask an admin to check the invite and email delivery.`);
       } catch (error) {
-        setAuthMessage(`Could not send a verification code: ${error.message}`, true);
+        setAuthMessage(`Could not send a sign-in email: ${error.message}`, true);
       } finally {
         button.disabled = false;
       }
