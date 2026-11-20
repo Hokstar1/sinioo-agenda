@@ -6,21 +6,100 @@
   <meta name="theme-color" content="#f7f8fa">
   <title>Sinioo Agenda — Your work, in good order</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="design.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell" id="app-shell">
+  <section class="launch-screen splash-screen" id="splash-screen" aria-label="Loading Sinioo Agenda">
+    <div class="splash-brand">
+      <span class="brand-mark" aria-hidden="true"><img src="https://www.sinioo.com/logo.png" alt=""></span>
+      <span class="brand-name">Sinioo</span>
+    </div>
+    <span class="splash-rule"></span>
+    <p>A little more in order.</p>
+    <span class="splash-progress" aria-hidden="true"><span></span></span>
+  </section>
+
+  <main class="launch-screen welcome-screen" id="welcome-screen" hidden>
+    <header class="entry-header">
+      <a class="brand" href="#" aria-label="Sinioo Agenda">
+        <span class="brand-mark" aria-hidden="true"><img src="https://www.sinioo.com/logo.png" alt=""></span>
+        <span class="brand-name">Sinioo</span>
+      </a>
+      <span class="entry-tag">A PERSONAL WORKSPACE</span>
+    </header>
+    <div class="welcome-layout">
+      <section class="welcome-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> SINIOO AGENDA</p>
+        <h1>Make room for<br>what <em>matters.</em></h1>
+        <p class="welcome-description">A thoughtful space for your plans, priorities and ideas. Bring a little more clarity to every day.</p>
+        <button class="button button-primary welcome-cta" id="welcome-continue" type="button">Enter your workspace <span aria-hidden="true">→</span></button>
+        <div class="welcome-features">
+          <span><i class="feature-mark feature-agenda" aria-hidden="true"></i> Plan your day</span>
+          <span><i class="feature-mark feature-analytics" aria-hidden="true"></i> See your progress</span>
+          <span><i class="feature-mark feature-documents" aria-hidden="true"></i> Shape your ideas</span>
+        </div>
+      </section>
+      <aside class="welcome-art" aria-label="Workspace preview">
+        <div class="welcome-art-top"><span>YOUR WEEK, IN VIEW</span><span class="live-dot"></span></div>
+        <div class="preview-greeting">A clearer week starts here.</div>
+        <p class="preview-subtitle">A little structure. A lot more focus.</p>
+        <div class="preview-chart" aria-hidden="true">
+          <div class="preview-chart-grid"></div>
+          <div class="preview-chart-bar bar-one"><span></span></div>
+          <div class="preview-chart-bar bar-two"><span></span></div>
+          <div class="preview-chart-bar bar-three"><span></span></div>
+          <div class="preview-chart-bar bar-four"><span></span></div>
+          <div class="preview-chart-bar bar-five"><span></span></div>
+          <div class="preview-chart-bar bar-six"><span></span></div>
+          <div class="preview-chart-bar bar-seven"><span></span></div>
+        </div>
+        <div class="preview-weekdays" aria-hidden="true"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+        <div class="preview-foot"><span><i class="preview-key key-planned"></i> Planned</span><span><i class="preview-key key-done"></i> Completed</span><strong>YOUR PACE, YOURS</strong></div>
+        <div class="welcome-stamp" aria-hidden="true"><span>ONE THING</span><strong>at a time.</strong></div>
+      </aside>
+    </div>
+    <footer class="entry-footer"><span>Made for the Sinioo team</span><span>Thoughtful work, every day.</span></footer>
+  </main>
+
+  <main class="launch-screen auth-screen" id="auth-screen" hidden>
+    <header class="entry-header">
+      <a class="brand" href="#" aria-label="Sinioo Agenda">
+        <span class="brand-mark" aria-hidden="true"><img src="https://www.sinioo.com/logo.png" alt=""></span>
+        <span class="brand-name">Sinioo</span>
+      </a>
+      <button class="entry-back" id="auth-back" type="button"><span aria-hidden="true">←</span> Back to welcome</button>
+    </header>
+    <section class="auth-panel" aria-labelledby="auth-title">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR SINIOO WORKSPACE</p>
+      <h1 id="auth-title">Welcome <em>in.</em></h1>
+      <p class="auth-description">Enter your work email to open your personal workspace.</p>
+      <form id="auth-form">
+        <label class="form-field full-field"><span>Work email</span><input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@sinioo.com"></label>
+        <button class="button button-primary auth-submit" type="submit">Continue to workspace <span aria-hidden="true">→</span></button>
+      </form>
+      <div class="demo-auth-note"><span class="demo-note-icon" aria-hidden="true">i</span><p><strong>Demo access only.</strong> This screen does not verify identities or create an account. Your workspace is saved in this browser.</p></div>
+      <div class="auth-panel-footer"><span>Private to this browser</span><span class="auth-footer-mark">SINIOO AGENDA</span></div>
+    </section>
+    <footer class="entry-footer"><span>Made for the Sinioo team</span><span>Thoughtful work, every day.</span></footer>
+  </main>
+
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#" aria-label="Sinioo Agenda home">
-        <span class="brand-mark"><span></span><span></span><span></span></span>
-        <span class="brand-name">sinioo<span>agenda</span></span>
+        <span class="brand-mark" aria-hidden="true"><img src="https://www.sinioo.com/logo.png" alt=""></span>
+        <span class="brand-name">Sinioo<span>Agenda</span></span>
       </a>
       <div class="workspace-label">WORKSPACE</div>
       <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-link active" data-view="dashboard"><span class="nav-icon">◫</span>Overview</button>
-        <button class="nav-link" data-view="agenda"><span class="nav-icon">▦</span>Agenda board<span class="nav-count" id="nav-open-count">0</span></button>
-        <button class="nav-link" data-view="analytics"><span class="nav-icon">▥</span>Analytics</button>
-        <button class="nav-link" data-view="documents"><span class="nav-icon">▤</span>Documents</button>
+        <button class="nav-link active" data-view="dashboard"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span>Overview</button>
+        <button class="nav-link" data-view="agenda"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M4 9.5h16M8 13h3M8 16h6"/></svg></span>Agenda board<span class="nav-count" id="nav-open-count">0</span></button>
+        <button class="nav-link" data-view="analytics"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M22 20V8"/><path d="M2 20.5h21"/></svg></span>Analytics</button>
+        <button class="nav-link" data-view="documents"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l5 5v12H6z"/><path d="M14 3.5v5h5M9 13h7M9 16.5h7"/></svg></span>Documents</button>
+        <button class="nav-link" data-view="settings"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1 1.7-1.7 2.9-2-.5a7.7 7.7 0 0 1-1.6.9l-.7 1.9h-3.4l-.7-1.9a7.7 7.7 0 0 1-1.6-.9l-2 .5-1.7-2.9 1-1.7a7.4 7.4 0 0 1 0-1.9l-1-1.7 1.7-2.9 2 .5a7.7 7.7 0 0 1 1.6-.9l.7-1.9h3.4l.7 1.9a7.7 7.7 0 0 1 1.6.9l2-.5 1.7 2.9-1 1.7a7.4 7.4 0 0 1 0 1.9Z"/></svg></span>Settings</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-tip">
@@ -29,8 +108,8 @@
           <span>Keep your focus on what matters today.</span>
         </div>
         <div class="profile">
-          <div class="avatar">S</div>
-          <div class="profile-copy"><strong>Personal workspace</strong><span>Saved in this browser</span></div>
+          <div class="avatar" id="profile-avatar">S</div>
+          <div class="profile-copy"><strong id="profile-name">Personal workspace</strong><span>Saved in this browser</span></div>
         </div>
       </div>
     </aside>
@@ -41,8 +120,8 @@
         <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="current-section">Overview</strong></div>
         <div class="topbar-actions">
           <span class="today-label" id="today-label"></span>
-          <button class="icon-button" id="today-button" aria-label="Go to today's overview" title="Today">◷</button>
-          <div class="top-avatar" aria-hidden="true">S</div>
+          <button class="icon-button" id="today-button" aria-label="Go to today's overview" title="Today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></button>
+          <button class="top-avatar" data-view="settings" aria-label="Open settings" title="Settings">S</button>
         </div>
       </header>
 
@@ -62,14 +141,6 @@
                 <div class="today-list" id="today-list"></div>
                 <div class="empty-state compact-empty" id="today-empty" hidden><span class="empty-icon">☼</span><strong>A little room to breathe.</strong><p>No activities scheduled for today.</p><button class="text-button" data-action="new-agenda">Plan something →</button></div>
               </article>
-              <article class="card week-card">
-                <div class="card-heading">
-                  <div><div class="section-title"><span class="heading-icon">▥</span><h2>This week</h2></div><p class="muted" id="week-range"></p></div>
-                  <button class="text-button" data-view="analytics">See analytics <span>→</span></button>
-                </div>
-                <div class="week-chart" id="week-chart"></div>
-                <div class="chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot planned-dot"></i>Planned</span><span class="chart-total" id="week-total"></span></div>
-              </article>
             </div>
             <div class="side-column">
               <article class="card focus-card">
@@ -85,6 +156,14 @@
               </article>
               <button class="quick-doc" data-action="new-document"><span class="doc-icon">▤</span><span><strong>Start a document</strong><small>Capture an idea or make a plan</small></span><b>↗</b></button>
             </div>
+            <article class="card week-card">
+              <div class="card-heading">
+                <div><div class="section-title"><span class="heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M22 20V8"/><path d="M2 20.5h21"/></svg></span><h2>This week</h2></div><p class="muted" id="week-range"></p></div>
+                <button class="text-button" data-view="analytics">See analytics <span>→</span></button>
+              </div>
+              <div class="week-chart" id="week-chart"></div>
+              <div class="chart-legend"><span><i class="legend-dot done-dot"></i>Completed</span><span><i class="legend-dot planned-dot"></i>Planned</span><span class="chart-total" id="week-total"></span></div>
+            </article>
           </div>
         </section>
 
@@ -130,6 +209,39 @@
           <div class="documents-toolbar"><div class="doc-count" id="document-count">Your documents <span>0</span></div><label class="search-box"><span>⌕</span><input id="document-search" type="search" placeholder="Find a document..." aria-label="Search documents"></label></div>
           <div class="document-grid" id="document-grid"></div>
           <div class="empty-state large-empty" id="documents-empty" hidden><span class="empty-icon">▤</span><strong>A blank page is full of possibility.</strong><p>Create a document for your next idea, meeting notes or project brief.</p><button class="button button-primary" data-action="new-document">＋ Create a document</button></div>
+        </section>
+
+        <section class="view" id="view-settings">
+          <div class="page-heading">
+            <div><p class="eyebrow">MAKE THIS SPACE YOURS</p><h1>Settings<span class="heading-dot">.</span></h1><p class="subheading">A few thoughtful details for your workspace.</p></div>
+          </div>
+          <div class="settings-grid">
+            <article class="card settings-card">
+              <div class="settings-card-heading"><span class="settings-icon settings-icon-profile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><div><h2>Workspace profile</h2><p>Your name is saved only in this browser.</p></div></div>
+              <form id="settings-form">
+                <label class="form-field full-field"><span>Display name</span><input id="settings-name" name="displayName" maxlength="40" required placeholder="Personal workspace"></label>
+                <p class="settings-status" id="settings-status" role="status" aria-live="polite"></p>
+                <button class="button button-primary" type="submit">Save profile</button>
+              </form>
+            </article>
+            <article class="card settings-card">
+              <div class="settings-card-heading"><span class="settings-icon settings-icon-appearance" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.2a2 2 0 0 0 1.3-3.5 1.8 1.8 0 0 1 1.2-3.2h1.1A3.7 3.7 0 0 0 20.5 10 8.5 8.5 0 0 0 12 3.5Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14" cy="7.5" r=".8"/></svg></span><div><h2>Appearance</h2><p>Choose an accent for charts and highlights.</p></div></div>
+              <div class="theme-options" role="group" aria-label="Workspace accent">
+                <button class="theme-choice" type="button" data-theme-choice="sinioo"><span class="theme-swatch theme-swatch-sinioo"></span><span><strong>Sinioo</strong><small>Ink & amber</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+                <button class="theme-choice" type="button" data-theme-choice="ocean"><span class="theme-swatch theme-swatch-ocean"></span><span><strong>Ocean</strong><small>Cool & clear</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+                <button class="theme-choice" type="button" data-theme-choice="violet"><span class="theme-swatch theme-swatch-violet"></span><span><strong>Violet</strong><small>Bright & focused</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+              </div>
+            </article>
+            <article class="card settings-card settings-data-card">
+              <div class="settings-card-heading"><span class="settings-icon settings-icon-data" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 16h4"/></svg></span><div><h2>Your data</h2><p>Stored in this browser only</p></div></div>
+              <div class="storage-notice"><span class="storage-pulse"></span><div><strong>Local workspace</strong><p>Your agendas and documents do not sync to other devices or accounts.</p></div></div>
+            </article>
+            <article class="card settings-card settings-demo-card">
+              <div class="settings-card-heading"><span class="settings-icon settings-icon-preview" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12s3.2-6 8.5-6 8.5 6 8.5 6-3.2 6-8.5 6-8.5-6-8.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></span><div><h2>Welcome screens</h2><p>Preview the intro and demo sign-in flow.</p></div></div>
+              <button class="button button-outline" id="return-to-welcome" type="button">Return to welcome <span aria-hidden="true">↗</span></button>
+              <p class="settings-demo-note">The sign-in screen is a visual demo, not account security.</p>
+            </article>
+          </div>
         </section>
       </div>
       <footer class="footer"><span><span class="footer-mark">✳</span> A little more in order, every day.</span><span>Made for the Sinioo team</span></footer>

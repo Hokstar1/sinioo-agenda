@@ -48,6 +48,9 @@
     notify.timeout = setTimeout(() => toast.classList.remove("show"), 2800);
   };
   const storageKey = "sinioo-agenda-v1";
+  const preferencesKey = "sinioo-agenda-preferences-v1";
+  const availableThemes = new Set(["sinioo", "ocean", "violet"]);
+  const defaultPreferences = { displayName: "Personal workspace", theme: "sinioo" };
   const seedData = () => {
     const now = currentTime();
     return {
@@ -106,6 +109,25 @@
     if (table !== "agendas" && table !== "documents") throw new Error("Unknown record type.");
     persistState({ ...state, [table]: state[table].filter((item) => item.id !== id) });
   };
+  const loadPreferences = () => {
+    const stored = window.localStorage.getItem(preferencesKey);
+    if (!stored) return { ...defaultPreferences };
+    const parsed = JSON.parse(stored);
+    if (!parsed || typeof parsed.displayName !== "string" || !availableThemes.has(parsed.theme)) {
+      throw new Error("Workspace settings are not valid.");
+    }
+    return { displayName: parsed.displayName, theme: parsed.theme };
+  };
+  const savePreferences = () => {
+    window.localStorage.setItem(preferencesKey, JSON.stringify(preferences));
+  };
+  let preferences;
+  try {
+    preferences = loadPreferences();
+  } catch (error) {
+    preferences = { ...defaultPreferences };
+    setTimeout(() => notify(`Could not load workspace settings: ${error.message}`), 0);
+  }
   const isOverdue = (item) => item.status !== "completed" && Boolean(item.deadline) && item.deadline < dateKey(today);
   const dayName = (date, options = { weekday: "short" }) => date.toLocaleDateString(undefined, options);
   const weekDates = () => Array.from({ length: 7 }, (_, index) => {
@@ -145,11 +167,57 @@
     const viewName = document.querySelector(`#view-${name}`) ? name : "dashboard";
     views.forEach((view) => view.classList.toggle("active", view.id === `view-${viewName}`));
     navButtons.forEach((button) => button.classList.toggle("active", button.dataset.view === viewName));
-    const label = { dashboard: "Overview", agenda: "Agenda board", analytics: "Analytics", documents: "Documents" }[viewName];
+    const label = { dashboard: "Overview", agenda: "Agenda board", analytics: "Analytics", documents: "Documents", settings: "Settings" }[viewName];
     document.querySelector("#current-section").textContent = label;
     document.querySelector("#sidebar").classList.remove("open");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.querySelector(".content").scrollTo({ top: 0, behavior: "smooth" });
   };
+  const applyPreferences = () => {
+    document.documentElement.dataset.theme = preferences.theme;
+    document.querySelector("#settings-name").value = preferences.displayName;
+    document.querySelector("#profile-name").textContent = preferences.displayName;
+    document.querySelector("#profile-avatar").textContent = preferences.displayName.trim().charAt(0).toUpperCase() || "S";
+    document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+      const selected = button.dataset.themeChoice === preferences.theme;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  };
+  const settingsForm = document.querySelector("#settings-form");
+  settingsForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const displayName = settingsForm.elements.displayName.value.trim();
+    if (!displayName) {
+      document.querySelector("#settings-status").textContent = "Please enter a display name.";
+      return;
+    }
+    const previousName = preferences.displayName;
+    preferences.displayName = displayName;
+    try {
+      savePreferences();
+      applyPreferences();
+      document.querySelector("#settings-status").textContent = "Profile saved in this browser.";
+    } catch (error) {
+      preferences.displayName = previousName;
+      applyPreferences();
+      document.querySelector("#settings-status").textContent = `Could not save your profile: ${error.message}`;
+    }
+  });
+  document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const nextTheme = button.dataset.themeChoice;
+      const previousTheme = preferences.theme;
+      preferences.theme = nextTheme;
+      try {
+        savePreferences();
+        applyPreferences();
+      } catch (error) {
+        preferences.theme = previousTheme;
+        applyPreferences();
+        notify(`Could not save your appearance setting: ${error.message}`);
+      }
+    });
+  });
   const openModal = (id) => {
     const modal = document.querySelector(`#${id}`);
     modal.hidden = false;
@@ -202,7 +270,7 @@
       const planned = activities.length;
       const finished = activities.filter((item) => item.status === "completed").length;
       const max = Math.max(3, ...days.map((day) => state.agendas.filter((item) => item.date === dateKey(day)).length));
-      const base = (value) => value ? Math.max(9, value / max * 76) : 3;
+      const base = (value) => value ? Math.max(12, value / max * 148) : 3;
       return `<div class="day-column ${key === dateKey(today) ? "today" : ""}"><div class="bar-pair"><span class="bar planned" style="height:${base(planned)}px"></span><span class="bar finished" style="height:${base(finished)}px"></span></div><span class="day-name">${dayName(date)}</span></div>`;
     }).join("");
     document.querySelector("#week-total").textContent = `${completed} of ${weekly.length} complete`;
@@ -275,7 +343,7 @@
       const activities = state.agendas.filter((item) => item.date === dateKey(date));
       const planned = activities.length;
       const done = activities.filter((item) => item.status === "completed").length;
-      const height = (value) => value ? Math.max(9, value / max * 123) : 3;
+      const height = (value) => value ? Math.max(12, value / max * 148) : 3;
       return `<div class="day-column ${dateKey(date) === dateKey(today) ? "today" : ""}"><div class="bar-pair"><span class="bar planned" style="height:${height(planned)}px" title="${planned} planned"></span><span class="bar finished" style="height:${height(done)}px" title="${done} completed"></span></div><span class="day-name">${dayName(date)}</span></div>`;
     }).join("");
   };
@@ -560,7 +628,7 @@
   navButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
   document.querySelector("#today-button").addEventListener("click", () => {
     showView("dashboard");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.querySelector(".content").scrollTo({ top: 0, behavior: "smooth" });
   });
   document.querySelector("#mobile-menu").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
   document.querySelector("#agenda-search").addEventListener("input", renderAgenda);
@@ -575,6 +643,29 @@
     if (event.target === modal) closeModal(modal);
   }));
 
+  const splashScreen = document.querySelector("#splash-screen");
+  const welcomeScreen = document.querySelector("#welcome-screen");
+  const authScreen = document.querySelector("#auth-screen");
+  const appShell = document.querySelector("#app-shell");
+  const showEntryScreen = (screen) => {
+    splashScreen.hidden = screen !== "splash";
+    welcomeScreen.hidden = screen !== "welcome";
+    authScreen.hidden = screen !== "auth";
+    appShell.hidden = screen !== "workspace";
+  };
+  document.querySelector("#welcome-continue").addEventListener("click", () => showEntryScreen("auth"));
+  document.querySelector("#auth-back").addEventListener("click", () => showEntryScreen("welcome"));
+  document.querySelector("#auth-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    showEntryScreen("workspace");
+    renderAll();
+    showView("dashboard");
+    notify("Welcome to the local demo workspace.");
+  });
+  document.querySelector("#return-to-welcome").addEventListener("click", () => showEntryScreen("welcome"));
   renderAll();
+  applyPreferences();
   showView("dashboard");
+  showEntryScreen("splash");
+  window.setTimeout(() => showEntryScreen("welcome"), 900);
 })();
