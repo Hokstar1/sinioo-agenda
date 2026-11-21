@@ -200,8 +200,20 @@
 
   const navButtons = [...document.querySelectorAll(".nav-link")];
   const views = [...document.querySelectorAll(".view")];
+  const content = document.querySelector(".content");
   let currentViewName = "dashboard";
+  let lastContentScrollTop = 0;
   const viewHistory = [];
+  const syncNavigationControls = () => {
+    const appShell = document.querySelector("#app-shell");
+    const sidebar = document.querySelector("#sidebar");
+    const desktop = window.matchMedia("(min-width: 821px)").matches;
+    const sidebarOpen = desktop ? !appShell.classList.contains("sidebar-collapsed") : sidebar.classList.contains("open");
+    const navigationControl = document.querySelector("#mobile-menu");
+    document.querySelector("#back-button").hidden = currentViewName === "dashboard";
+    navigationControl.hidden = currentViewName !== "dashboard" || (!desktop && sidebarOpen);
+    navigationControl.setAttribute("aria-expanded", String(sidebarOpen));
+  };
   const renderAll = () => {
     renderDashboard();
     renderAgenda();
@@ -226,14 +238,24 @@
     document.querySelector("#current-section").textContent = label;
     const appShell = document.querySelector("#app-shell");
     const sidebar = document.querySelector("#sidebar");
-    const navigationControl = document.querySelector("#mobile-menu");
     const desktop = window.matchMedia("(min-width: 821px)").matches;
-    const sidebarOpen = desktop ? !appShell.classList.contains("sidebar-collapsed") : sidebar.classList.contains("open");
-    document.querySelector("#back-button").hidden = viewName === "dashboard";
-    navigationControl.setAttribute("aria-expanded", String(sidebarOpen));
+    if (!desktop) sidebar.classList.remove("open");
     appShell.classList.toggle("sidebar-menu-open", !desktop && sidebar.classList.contains("open"));
-    document.querySelector(".content").scrollTo({ top: 0, behavior: "smooth" });
+    syncNavigationControls();
+    appShell.classList.remove("header-hidden");
+    lastContentScrollTop = 0;
+    content.scrollTo({ top: 0, behavior: "smooth" });
   };
+  content.addEventListener("scroll", () => {
+    const scrollTop = content.scrollTop;
+    const appShell = document.querySelector("#app-shell");
+    if (scrollTop <= 8 || scrollTop < lastContentScrollTop - 4) {
+      appShell.classList.remove("header-hidden");
+    } else if (scrollTop > lastContentScrollTop + 4) {
+      appShell.classList.add("header-hidden");
+    }
+    lastContentScrollTop = scrollTop;
+  }, { passive: true });
   const applyPreferences = () => {
     document.documentElement.dataset.theme = preferences.theme;
     document.documentElement.dataset.mode = preferences.darkMode ? "dark" : "light";
@@ -933,30 +955,37 @@
   });
   navButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
   document.querySelector("#mobile-menu").addEventListener("click", () => {
-    const navigationControl = document.querySelector("#mobile-menu");
     const sidebar = document.querySelector("#sidebar");
     const appShell = document.querySelector("#app-shell");
     if (window.matchMedia("(min-width: 821px)").matches) {
       sidebar.classList.remove("open");
       appShell.classList.remove("sidebar-menu-open");
-      const collapsed = appShell.classList.toggle("sidebar-collapsed");
-      navigationControl.setAttribute("aria-expanded", String(!collapsed));
+      appShell.classList.toggle("sidebar-collapsed");
     } else {
       appShell.classList.remove("sidebar-collapsed");
       const open = sidebar.classList.toggle("open");
       appShell.classList.toggle("sidebar-menu-open", open);
-      navigationControl.setAttribute("aria-expanded", String(open));
     }
+    syncNavigationControls();
+  });
+  document.querySelector(".main-area").addEventListener("click", (event) => {
+    const sidebar = document.querySelector("#sidebar");
+    if (
+      window.matchMedia("(min-width: 821px)").matches ||
+      !sidebar.classList.contains("open") ||
+      event.target.closest?.("#mobile-menu, #back-button")
+    ) return;
+    sidebar.classList.remove("open");
+    document.querySelector("#app-shell").classList.remove("sidebar-menu-open");
+    syncNavigationControls();
   });
   window.addEventListener("resize", () => {
     const appShell = document.querySelector("#app-shell");
     const sidebar = document.querySelector("#sidebar");
     const desktop = window.matchMedia("(min-width: 821px)").matches;
+    if (desktop) sidebar.classList.remove("open");
     appShell.classList.toggle("sidebar-menu-open", !desktop && sidebar.classList.contains("open"));
-    document.querySelector("#mobile-menu").setAttribute(
-      "aria-expanded",
-      String(desktop ? !appShell.classList.contains("sidebar-collapsed") : sidebar.classList.contains("open"))
-    );
+    syncNavigationControls();
   });
   document.querySelector("#back-button").addEventListener("click", () => {
     showView(viewHistory.pop() || "dashboard", { recordHistory: false });

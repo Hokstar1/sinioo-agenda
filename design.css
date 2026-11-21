@@ -32,8 +32,8 @@
   --orange: #bb7840;
 }
 
-html { min-width: 280px; background: var(--canvas); }
-body { overflow: hidden; color: var(--ink); background: var(--canvas); font-size: 15px; }
+html { width: 100%; min-width: 0; overflow-x: clip; background: var(--canvas); }
+body { width: 100%; min-width: 0; overflow: hidden; color: var(--ink); background: var(--canvas); font-size: 15px; }
 button, input, textarea, select { font-family: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--purple) 35%, transparent);
@@ -164,7 +164,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .entry-back { border: 0; background: transparent; color: #68645e; font-size: 13px; font-weight: 600; }
 .entry-back span { margin-right: 7px; font-size: 17px; }
 
-.app-shell { position: relative; display: flex; width: 100%; height: 100dvh; min-height: 0; overflow: hidden; background: var(--canvas); }
+.app-shell { position: relative; display: flex; width: 100%; min-width: 0; height: 100dvh; min-height: 0; overflow: hidden; background: var(--canvas); }
 .sidebar {
   position: fixed;
   z-index: 40;
@@ -172,10 +172,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   width: var(--sidebar-width);
   height: 100dvh;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 26px 18px 20px;
   border-right: 1px solid #e7e4dd;
   background: #fff;
+  scrollbar-color: #c9c4ba transparent;
+  scrollbar-width: thin;
 }
 .sidebar .brand { margin: 0 0 42px 5px; }
 .sidebar .brand-name { font-size: 22px; }
@@ -206,6 +210,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   display: grid;
   grid-template-rows: var(--header-height) minmax(0, 1fr) 42px;
   width: calc(100% - var(--sidebar-width));
+  min-width: 0;
   height: 100dvh;
   min-height: 0;
   margin-left: var(--sidebar-width);
@@ -236,6 +241,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .content {
   width: 100%;
   height: 100%;
+  min-width: 0;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -495,7 +501,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .app-shell { display: block; }
   .sidebar { transform: translateX(-102%); transition: transform .22s ease; box-shadow: 12px 0 36px #16151320; }
   .sidebar.open { transform: translateX(0); }
-  .main-area { display: grid; grid-template-rows: calc(var(--header-height) + 12px) minmax(0, 1fr) 38px; width: 100%; height: 100dvh; margin-left: 0; }
+  .main-area { display: grid; grid-template-rows: calc(var(--header-height) + 12px) minmax(0, 1fr) 38px; width: 100%; min-width: 0; height: 100dvh; margin-left: 0; }
   .topbar { width: calc(100% - 24px); height: 54px; min-height: 54px; margin-top: 10px; padding: 0 12px; }
   .mobile-menu { display: grid; border: 0; border-radius: 50%; background: #f0f4f9; color: #244b7c; font-size: 19px; padding: 0; }
   .content { padding: 30px 24px 40px; }
@@ -872,6 +878,9 @@ html[data-mode="dark"] .calendar-event-deadline { border-color: #e0a14e; backgro
 .app-shell.sidebar-collapsed .main-area { width: 100%; margin-left: 0; }
 .mobile-menu { display: grid; cursor: pointer; font-size: 19px; transition: background .18s ease, transform .18s ease; }
 .mobile-menu:hover { background: #e2ebf6; transform: scale(1.05); }
+.topbar { transition: transform .2s ease, opacity .2s ease, visibility .2s ease; }
+.app-shell.header-hidden .main-area { grid-template-rows: 0 minmax(0, 1fr) 42px; }
+.app-shell.header-hidden .topbar { transform: translateY(calc(-100% - 12px)); opacity: 0; visibility: hidden; pointer-events: none; }
 .back-button { position: absolute; left: 58px; width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #f0f4f9; color: #244b7c; font-size: 19px; cursor: pointer; transition: background .18s ease, transform .18s ease; }
 .back-button:hover { background: #e2ebf6; transform: translateX(-2px); }
 .back-button[hidden] { display: none; }
@@ -981,8 +990,10 @@ html[data-mode="dark"] .analytics-agenda-status-overdue { background: #4b2d39; c
 @media (max-width: 820px) {
   .sidebar { transition: transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s ease; }
   .app-shell.sidebar-collapsed .main-area { width: 100%; margin-left: 0; }
+  .app-shell.header-hidden .main-area { grid-template-rows: 0 minmax(0, 1fr) 38px; }
   .mobile-menu { font-size: 19px; }
   .app-shell.sidebar-menu-open .topbar { z-index: 45; border-color: transparent; background: transparent; box-shadow: none; pointer-events: none; backdrop-filter: none; }
+  .app-shell.sidebar-menu-open .breadcrumb { display: none; }
   .app-shell.sidebar-menu-open .mobile-menu,
   .app-shell.sidebar-menu-open .back-button { pointer-events: auto; }
 }
