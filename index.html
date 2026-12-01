@@ -35,7 +35,7 @@
         <p class="eyebrow"><span class="eyebrow-dot"></span> SINIOO AGENDA</p>
         <h1>Make room for<br>what <em>matters.</em></h1>
         <p class="welcome-description">A thoughtful space for your plans, priorities and ideas. Bring a little more clarity to every day.</p>
-        <button class="button button-primary welcome-cta" id="welcome-continue" type="button">Create an account <span aria-hidden="true">→</span></button>
+        <button class="button button-primary welcome-cta" id="welcome-continue" type="button">Continue <span aria-hidden="true">→</span></button>
         <div class="welcome-features">
           <span><i class="feature-mark feature-agenda" aria-hidden="true"></i> Plan your day</span>
           <span><i class="feature-mark feature-analytics" aria-hidden="true"></i> See your progress</span>
@@ -70,18 +70,17 @@
         <span class="brand-mark" aria-hidden="true"><img src="https://www.sinioo.com/logo.png" alt=""></span>
         <span class="brand-name">Sinioo</span>
       </a>
-      <button class="entry-back" id="auth-back" type="button"><span aria-hidden="true">←</span> Back to welcome</button>
+      <button class="entry-back" id="auth-back" type="button"><span aria-hidden="true">←</span> Back</button>
     </header>
     <section class="auth-panel" aria-labelledby="auth-title">
-      <p class="eyebrow"><span class="eyebrow-dot"></span> CREATE YOUR SINIOO WORKSPACE</p>
-      <h1 id="auth-title">Create your <em>account.</em></h1>
-      <p class="auth-description">Set up your personal workspace with your name and work email.</p>
+      <p class="eyebrow"><span class="eyebrow-dot"></span> WELCOME BACK</p>
+      <h1 id="auth-title">Sign in to your <em>workspace.</em></h1>
+      <p class="auth-description">Enter your details to continue into your personal Sinioo Agenda.</p>
       <form id="auth-form">
-        <label class="form-field full-field"><span>Your name</span><input id="auth-name" name="displayName" type="text" maxlength="40" autocomplete="name" required placeholder="Alex Morgan"></label>
-        <label class="form-field full-field"><span>Work email</span><input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@sinioo.com"></label>
-        <button class="button button-primary auth-submit" type="submit">Create an account <span aria-hidden="true">→</span></button>
+        <label class="form-field full-field"><span>Your name</span><input id="auth-name" name="displayName" type="text" maxlength="40" autocomplete="name" required></label>
+        <label class="form-field full-field"><span>Work email</span><input id="auth-email" name="email" type="email" autocomplete="email" required></label>
+        <button class="button button-primary auth-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
       </form>
-      <div class="demo-auth-note"><span class="demo-note-icon" aria-hidden="true">i</span><p><strong>Local demo only.</strong> Your profile is saved in this browser. This does not create an online account or verify your email.</p></div>
       <div class="auth-panel-footer"><span>Private to this browser</span><span class="auth-footer-mark">SINIOO AGENDA</span></div>
     </section>
     <footer class="entry-footer"><span>Thoughtful work, every day.</span></footer>
@@ -315,10 +314,9 @@
               <div class="settings-card-heading"><span class="settings-icon settings-icon-data" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 16h4"/></svg></span><div><h2>Your data</h2><p>Stored in this browser only</p></div></div>
               <div class="storage-notice"><span class="storage-pulse"></span><div><strong>Local workspace</strong><p>Your agendas and documents do not sync to other devices or accounts.</p></div></div>
             </article>
-            <article class="card settings-card settings-demo-card">
-              <div class="settings-card-heading"><span class="settings-icon settings-icon-preview" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12s3.2-6 8.5-6 8.5 6 8.5 6-3.2 6-8.5 6-8.5-6-8.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></span><div><h2>Welcome screens</h2><p>Preview the intro and demo sign-in flow.</p></div></div>
+            <article class="card settings-card settings-preview-card">
+              <div class="settings-card-heading"><span class="settings-icon settings-icon-preview" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12s3.2-6 8.5-6 8.5 6 8.5 6-3.2 6-8.5 6-8.5-6-8.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></span><div><h2>Welcome screens</h2><p>Revisit the introduction and sign-in screens.</p></div></div>
               <button class="button button-outline" id="return-to-welcome" type="button">Return to welcome <span aria-hidden="true">↗</span></button>
-              <p class="settings-demo-note">The sign-in screen is a visual demo, not account security.</p>
             </article>
           </div>
         </section>
@@ -332,8 +330,8 @@
       <div class="modal-header"><div><p class="eyebrow">MAKE A PLAN</p><h2 id="agenda-modal-title">New agenda</h2></div><button class="modal-close" data-close aria-label="Close dialog">×</button></div>
       <form id="agenda-form">
         <input type="hidden" name="id">
-        <label class="form-field full-field"><span>Title <b>*</b></span><input name="title" maxlength="100" required placeholder="e.g. Prepare weekly team update"></label>
-        <label class="form-field full-field"><span>Description <small>Optional</small></span><textarea name="description" rows="3" maxlength="500" placeholder="Add a few details to help you get started..."></textarea></label>
+        <label class="form-field full-field"><span>Title <b>*</b></span><input name="title" maxlength="100" required placeholder="Agenda title"></label>
+        <label class="form-field full-field"><span>Description <small>Optional</small></span><textarea name="description" rows="3" maxlength="500" placeholder="Add details"></textarea></label>
         <div class="form-row"><label class="form-field"><span>Date <b>*</b></span><input name="date" type="date" required></label><label class="form-field"><span>Time <small>Optional</small></span><input name="time" type="time"></label></div>
         <div class="form-row"><label class="form-field"><span>Deadline <small>Optional</small></span><input name="deadline" type="date"></label><label class="form-field"><span>Priority</span><select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></label></div>
         <label class="form-field full-field"><span>Status</span><select name="status"><option value="pending">In progress</option><option value="completed">Completed</option></select></label>

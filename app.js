@@ -52,34 +52,14 @@
   const availableThemes = new Set(["sinioo", "ocean", "violet"]);
   const profilePhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
   const maxProfilePhotoBytes = 1024 * 1024;
-  const defaultPreferences = { displayName: "Personal workspace", theme: "sinioo", darkMode: false, profilePhoto: "" };
-  const seedData = () => {
-    const now = currentTime();
-    return {
-      agendas: [
-        { id: uid(), title: "Morning team check-in", description: "Align on priorities and share a few updates.", date: dateKey(today), time: "09:30", deadline: "", priority: "normal", status: "pending", createdAt: now, completedAt: null },
-        { id: uid(), title: "Review Q4 campaign concepts", description: "Gather feedback on the latest creative direction.", date: dateKey(today), time: "11:00", deadline: shiftDate(today, 1), priority: "high", status: "pending", createdAt: now, completedAt: null },
-        { id: uid(), title: "Send project notes to the team", description: "Share key decisions and next steps from the planning session.", date: shiftDate(today, 1), time: "14:00", deadline: shiftDate(today, 2), priority: "high", status: "pending", createdAt: now, completedAt: null },
-        { id: uid(), title: "Share the revised project outline", description: "Collect final notes and send the outline to the team.", date: shiftDate(today, -1), time: "16:00", deadline: shiftDate(today, -1), priority: "high", status: "pending", createdAt: now, completedAt: null },
-        { id: uid(), title: "Organise reference materials", description: "A quick tidy-up of the project folder.", date: shiftDate(today, -1), time: "15:30", deadline: "", priority: "low", status: "completed", createdAt: now, completedAt: currentTime() },
-        { id: uid(), title: "Prepare next week's focus list", description: "", date: shiftDate(today, 3), time: "", deadline: shiftDate(today, 5), priority: "normal", status: "pending", createdAt: now, completedAt: null }
-      ],
-      documents: [
-        { id: uid(), title: "Weekly team notes", content: "<h2>Project updates</h2><p>Share a quick summary of progress, decisions and what comes next.</p><ul><li>Review current priorities</li><li>Capture open questions</li><li>Agree on next steps</li></ul>", updatedAt: now },
-        { id: uid(), title: "Ideas & inspiration", content: "<p>A place to collect ideas as they come. Keep it simple, stay curious, and build on the things that spark a little energy.</p>", updatedAt: now }
-      ]
-    };
-  };
+  const defaultPreferences = { displayName: "Personal workspace", email: "", theme: "sinioo", darkMode: false, profilePhoto: "" };
+  const emptyState = () => ({ agendas: [], documents: [] });
   const persistState = (nextState) => {
     window.localStorage.setItem(storageKey, JSON.stringify(nextState));
   };
   const loadLocalData = () => {
     const stored = window.localStorage.getItem(storageKey);
-    if (!stored) {
-      const initialState = seedData();
-      persistState(initialState);
-      return initialState;
-    }
+    if (!stored) return emptyState();
     const parsed = JSON.parse(stored);
     if (!parsed || !Array.isArray(parsed.agendas) || !Array.isArray(parsed.documents)) {
       throw new Error("Saved agenda data is not valid.");
@@ -90,7 +70,7 @@
   try {
     state = loadLocalData();
   } catch (error) {
-    state = seedData();
+    state = emptyState();
     setTimeout(() => notify(`Could not load saved data from this browser: ${error.message}`), 0);
   }
   const saveAgendaRecord = async (item) => {
@@ -118,6 +98,7 @@
     if (
       !parsed ||
       typeof parsed.displayName !== "string" ||
+      (parsed.email !== undefined && typeof parsed.email !== "string") ||
       !availableThemes.has(parsed.theme) ||
       (parsed.darkMode !== undefined && typeof parsed.darkMode !== "boolean") ||
       (parsed.profilePhoto !== undefined && typeof parsed.profilePhoto !== "string")
@@ -130,6 +111,7 @@
     }
     return {
       displayName: parsed.displayName,
+      email: typeof parsed.email === "string" ? parsed.email : "",
       theme: parsed.theme,
       darkMode: parsed.darkMode === true,
       profilePhoto
@@ -1043,35 +1025,44 @@
     authScreen.hidden = screen !== "auth";
     appShell.hidden = screen !== "workspace";
   };
-  document.querySelector("#welcome-continue").addEventListener("click", () => showEntryScreen("auth"));
+  const openAuthScreen = () => {
+    const form = document.querySelector("#auth-form");
+    form.elements.displayName.value = preferences.displayName === "Personal workspace" ? "" : preferences.displayName;
+    form.elements.email.value = preferences.email || "";
+    showEntryScreen("auth");
+  };
+  document.querySelector("#welcome-continue").addEventListener("click", openAuthScreen);
   document.querySelector("#auth-back").addEventListener("click", () => showEntryScreen("welcome"));
   document.querySelector("#auth-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const displayName = event.currentTarget.elements.displayName.value.trim();
-    if (!displayName) {
-      notify("Please enter your name.");
+    const form = event.currentTarget;
+    const displayName = form.elements.displayName.value.trim();
+    const email = form.elements.email.value.trim();
+    if (!displayName || !email) {
+      notify("Please enter your name and work email.");
       return;
     }
-    const previousName = preferences.displayName;
+    const previous = { displayName: preferences.displayName, email: preferences.email };
     preferences.displayName = displayName;
+    preferences.email = email;
     try {
       savePreferences();
       applyPreferences();
     } catch (error) {
-      preferences.displayName = previousName;
+      preferences.displayName = previous.displayName;
+      preferences.email = previous.email;
       applyPreferences();
-      notify(`Could not create your local profile: ${error.message}`);
+      notify(`Could not save your details: ${error.message}`);
       return;
     }
     showEntryScreen("workspace");
     renderAll();
     showView("dashboard");
-    notify("Your local workspace is ready.");
   });
   document.querySelector("#return-to-welcome").addEventListener("click", () => showEntryScreen("welcome"));
   renderAll();
   applyPreferences();
   showView("dashboard");
   showEntryScreen("splash");
-  window.setTimeout(() => showEntryScreen("auth"), 900);
+  window.setTimeout(() => showEntryScreen("welcome"), 1400);
 })();
